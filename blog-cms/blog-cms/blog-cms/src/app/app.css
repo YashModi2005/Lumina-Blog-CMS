@@ -1,0 +1,192 @@
+/* Main App Layout - Professional */
+
+/* Navbar - Clean White */
+/* Navbar - Professional Glassmorphism */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 80px;
+  padding: 0 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* Logos Left, Everything else Right */
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.nav-left {
+  display: flex;
+  align-items: center;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 32px; /* Consistent spacing between all items on the right */
+}
+
+/* Logo Section */
+.logo {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: #111827;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.logo:hover {
+  color: #6366f1; /* Indigo accent */
+}
+
+/* Right Aligned Links - ReflexAI Style */
+.nav-right a,
+.nav-link-btn,
+.nav-right-link {
+  position: relative;
+  color: #6b7280; /* Muted gray */
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: color 0.3s ease;
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.nav-right a:hover,
+.nav-link-btn:hover,
+.nav-right a.active {
+  color: #111827; /* Dark text on active/hover */
+}
+
+/* ReflexAI Accent Square - Active Indicator */
+.nav-right a.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  background: #a3e635; /* ReflexAI Neon Green */
+  border-radius: 1px;
+}
+
+.dashboard-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-badge {
+  background: #ef4444;
+  color: white;
+  font-size: 0.65rem;
+  font-weight: 800;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+}
+
+/* Account Badge / Profile Pill - Consistent Minimalist */
+.role-badge {
+  background: transparent;
+  padding: 0 12px; /* Uniform with other links */
+  height: 40px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600; /* Slightly lighter for elegance */
+  color: #6b7280; /* Muted gray base */
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.role-badge:hover {
+  background: #f1f5f9; /* Subtle gray highlight */
+  color: #111827;
+  transform: translateY(-1px);
+}
+
+.avatar-circle {
+  width: 28px;
+  height: 28px;
+  background: #f1f5f9;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Button Height Sync & Consistency Overrides */
+.nav-right .btn-premium-sm {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Primary CTA (Get Started) - Proper Button Look */
+.btn-premium-primary {
+  background: #1e3a8a !important; /* Professional Navy Blue */
+  color: #ffffff !important;
+  border: none;
+  box-shadow: 0 4px 12px rgba(30, 58, 138, 0.2);
+}
+
+.btn-premium-primary:hover {
+  background: #1e40af !important; /* Slightly lighter navy on hover */
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(30, 58, 138, 0.3);
+}
+
+/* Secondary Actions (Logout) - Minimalist Consistency */
+.btn-premium-secondary {
+  background: none;
+  border: none;
+  color: #6b7280;
+  box-shadow: none;
+}
+
+.btn-premium-secondary:hover {
+  background: #fef2f2;
+  color: #ef4444; 
+  transform: translateY(-1px);
+}
+
+/* Content Wrapper */
+.content-wrapper {
+  margin-top: 70px;
+  min-height: calc(100vh - 70px);
+  position: relative;
+  z-index: 1;
+  padding: var(--spacing-xl) var(--spacing-lg);
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1770201294486,
+    "blogId": 1769966840070,
+    "text": "Help",
+    "role": "user",
+    "username": "Yash",
+    "createdAt": "2026-02-04T10:34:54.486Z"
+  },
+  {
+    "id": 1770285487659,
+    "blogId": 1769966840070,
+    "text": "GG",
+    "role": "user",
+    "username": "Yash",
+    "createdAt": "2026-02-05T09:58:07.659Z"
+  },
+  {
+    "id": 1770285538038,
+    "blogId": 1769966840070,
+    "text": "HH",
+    "role": "user",
+    "username": "Dhruvil",
+    "createdAt": "2026-02-05T09:58:58.039Z"
+  },
+  {
+    "id": 1771308778551,
+    "blogId": 1771258184986,
+    "text": "Nice Blog",
+    "role": "user",
+    "username": "Yash",
+    "createdAt": "2026-02-17T06:12:58.551Z"
+  },
+  {
+    "id": 1772272820398,
+    "blogId": 1772272653256,
+    "text": "Yash",
+    "role": "admin",
+    "username": "Admin",
+    "createdAt": "2026-02-28T10:00:20.399Z"
+  },
+  {
+    "id": 1772702139794,
+    "blogId": 1772701045968,
+    "text": "Surya",
+    "role": "admin",
+    "username": "Admin",
+    "createdAt": "2026-03-05T09:15:39.794Z"
+  }
+]

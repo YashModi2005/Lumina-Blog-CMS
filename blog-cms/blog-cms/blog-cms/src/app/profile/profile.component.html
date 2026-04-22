@@ -1,0 +1,364 @@
+<div class="dashboard-container fade-in">
+
+    <!-- LEFT SIDEBAR: IDENTITY -->
+    <aside class="profile-sidebar">
+        <div class="glass-panel identity-card">
+            <div class="avatar-box">
+                <div class="avatar-initials">{{ user?.username?.charAt(0)?.toUpperCase() }}</div>
+                <div class="role-badge" *ngIf="user?.role === 'admin'">
+                    <span class="icon-shield">🛡️</span> Admin
+                </div>
+            </div>
+
+            <div *ngIf="!isEditing" class="identity-info-box">
+                <h2 class="user-name">{{ user?.username }}</h2>
+                <p class="user-email">{{ user?.email }}</p>
+                <p class="user-joined">{{ user?.joinDate }}</p>
+
+                <div class="stats-row glass-panel-nested">
+                    <div class="stat-item">
+                        <span class="stat-val">{{ myBlogs.length }}</span>
+                        <span class="stat-label">Blogs</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-val">{{ totalViews }}</span>
+                        <span class="stat-label">Views</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-val">{{ totalLikes }}</span>
+                        <span class="stat-label">Likes</span>
+                    </div>
+                </div>
+
+                <hr class="glass-divider">
+
+                <div class="bio-section">
+                    <h4>About</h4>
+                    <p>{{ user?.bio || 'Passionate content creator and admin. I love sharing thoughts on technology, design, and coding. 🚀' }}</p>
+                </div>
+
+                <div class="sidebar-actions" *ngIf="isOwnProfile">
+                    <button class="btn-premium btn-premium-primary" (click)="startEditing()">
+                        <span>✎</span> Edit Profile
+                    </button>
+                    <button class="btn-premium btn-premium-secondary" (click)="logout()">
+                        <span>↪</span> Log Out
+                    </button>
+                </div>
+            </div>
+
+            <!-- EDIT MODE -->
+            <div *ngIf="isEditing" class="edit-profile-form fade-in">
+                <div class="form-group">
+                    <label class="premium-label">Display Name</label>
+                    <input type="text" [(ngModel)]="editData.name" class="premium-input" placeholder="Your Name">
+                </div>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label class="premium-label">About Me (Bio)</label>
+                    <textarea [(ngModel)]="editData.bio" class="premium-textarea" rows="4" 
+                        placeholder="Tell the world about yourself..."></textarea>
+                </div>
+
+                <div class="edit-actions" style="margin-top:24px; display: flex; gap: 12px; flex-direction: column;">
+                    <button class="btn-premium btn-premium-primary" (click)="saveProfile()" [disabled]="isSaving">
+                        <span *ngIf="!isSaving">Save Changes</span>
+                        <span *ngIf="isSaving">Saving...</span>
+                    </button>
+                    <button class="btn-premium btn-premium-secondary" (click)="cancelEditing()" [disabled]="isSaving">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- RIGHT CONTENT: TABS & GRID -->
+    <main class="profile-content">
+
+        <!-- Header / Back Navigation -->
+        <header class="content-header">
+            <button class="btn-premium btn-premium-secondary btn-premium-sm" routerLink="/">
+                <span>←</span> Back to Home
+            </button>
+        </header>
+
+        <!-- Tabs -->
+        <div class="tabs-nav">
+            <button [class.active]="activeTab === 'my-blogs'" (click)="activeTab = 'my-blogs'">
+                {{ isOwnProfile ? 'My Blogs' : 'Blogs' }}
+                <span class="tab-count">{{ myBlogs.length }}</span>
+            </button>
+            <button *ngIf="isOwnProfile" [class.active]="activeTab === 'drafts'" (click)="activeTab = 'drafts'">
+                Drafts
+                <span class="tab-count">{{ draftBlogs.length }}</span>
+            </button>
+            <button *ngIf="isOwnProfile" [class.active]="activeTab === 'pending'" (click)="activeTab = 'pending'">
+                Pending
+                <span class="tab-count">{{ pendingBlogs.length }}</span>
+            </button>
+            <button *ngIf="isOwnProfile" [class.active]="activeTab === 'rejected'" (click)="activeTab = 'rejected'">
+                Rejected
+                <span class="tab-count-danger">{{ rejectedBlogs.length }}</span>
+            </button>
+            <button *ngIf="isOwnProfile" [class.active]="activeTab === 'saved'" (click)="activeTab = 'saved'">
+                Saved
+                <span class="tab-count">{{ savedBlogs.length }}</span>
+            </button>
+
+            <!-- New Blog Button REMOVED -->
+        </div>
+
+        <!-- CONTENT AREA -->
+
+        <!-- MY BLOGS -->
+        <div *ngIf="activeTab === 'my-blogs'" class="tab-content fade-in-up">
+
+            <!-- Empty State (Only if 0 blogs) -->
+            <div *ngIf="myBlogs.length === 0 && !loading" class="empty-state-premium fade-in">
+                <div class="empty-visual">
+                    <div class="blob-glow"></div>
+                    <span class="floating-icon">📝</span>
+                </div>
+                <h3>{{ isOwnProfile ? 'Ready to share your story?' : 'No public blogs yet' }}</h3>
+                <p>{{ isOwnProfile ? 'Start your journey as a content creator today.' : 'This author is currently
+                    crafting their masterpieces.' }}</p>
+                <div class="empty-actions" *ngIf="isOwnProfile">
+                    <a routerLink="/add" class="btn-premium btn-premium-primary">
+                        <span>+</span> Create New Post
+                    </a>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- 🆕 START: Create New Card (Only for Owner) -->
+                <a *ngIf="isOwnProfile" routerLink="/add" class="dashboard-card create-card">
+                    <div class="create-content">
+                        <span class="plus-icon">+</span>
+                        <span class="create-text">New Blog</span>
+                    </div>
+                </a>
+                <!-- 🆕 END: Create New Card -->
+
+                <div *ngFor="let blog of myBlogs" class="dashboard-card" [routerLink]="['/view', blog.id]">
+                    <!-- Image -->
+                    <div class="card-thumb">
+                        <img [src]="blog.image || getCategoryFallback(blog.category)" (error)="handleImageError($event)"
+                            alt="Cover">
+                        <span class="status-pill" [class]="blog.status">
+                            {{ blog.status }}
+                        </span>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="card-details">
+                        <div class="card-meta">
+                            <span class="cat-dot {{blog.category}}"></span>
+                            <span class="cat-name">{{ blog.category || 'General' }}</span>
+                            <span class="meta-sep">•</span>
+                            <span class="date">{{ blog.createdAt | date:'MMM d' }}</span>
+                        </div>
+
+                        <h3 class="card-title">{{ blog.title }}</h3>
+
+                        <div class="card-footer">
+                            <span class="read-link">Read More →</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SAVED -->
+        <div *ngIf="activeTab === 'saved'" class="tab-content fade-in-up">
+            <div *ngIf="savedBlogs.length === 0" class="empty-state-glass">
+                <div class="empty-icon">🔖</div>
+                <h3>No saved items</h3>
+                <p>Bookmarks will appear here.</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <div *ngFor="let blog of savedBlogs" class="dashboard-card" [routerLink]="['/view', blog.id]">
+                    <!-- Image -->
+                    <div class="card-thumb">
+                        <img [src]="blog.image || getCategoryFallback(blog.category)" (error)="handleImageError($event)"
+                            alt="Cover">
+                        <span class="status-pill published">
+                            Saved
+                        </span>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="card-details">
+                        <div class="card-meta">
+                            <span class="cat-dot {{blog.category}}"></span>
+                            <span class="cat-name">{{ blog.category || 'General' }}</span>
+                            <span class="meta-sep">•</span>
+                            <span class="date">{{ blog.createdAt | date:'MMM d' }}</span>
+                        </div>
+
+                        <h3 class="card-title">{{ blog.title }}</h3>
+
+                        <div class="card-footer">
+                            <span class="read-link">Read More →</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DRAFTS -->
+        <div *ngIf="activeTab === 'drafts'" class="tab-content fade-in-up">
+            <div *ngIf="draftBlogs.length === 0 && !loading" class="empty-state-glass">
+                <div class="empty-icon">📝</div>
+                <h3>No drafts yet</h3>
+                <p>Your saved drafts will appear here. Start writing!</p>
+                <a routerLink="/add" class="btn-premium btn-premium-primary"
+                    style="margin-top:16px; text-decoration:none;">
+                    + New Draft
+                </a>
+            </div>
+
+            <div class="draft-grid">
+                <div *ngFor="let blog of draftBlogs" class="draft-card">
+                    <!-- Cover Image -->
+                    <div class="draft-card-thumb">
+                        <img [src]="blog.image || getCategoryFallback(blog.category)" (error)="handleImageError($event)"
+                            alt="Cover">
+                        <div class="draft-badge">✏️ DRAFT</div>
+                    </div>
+
+                    <!-- Card Body -->
+                    <div class="draft-card-body">
+                        <div class="draft-card-meta">
+                            <span class="cat-dot {{blog.category}}"></span>
+                            <span>{{ blog.category || 'General' }}</span>
+                            <span class="meta-sep">•</span>
+                            <span>{{ blog.createdAt | date:'MMM d' }}</span>
+                        </div>
+
+                        <h3 class="draft-card-title">{{ blog.title || 'Untitled Draft' }}</h3>
+                        <p class="draft-card-preview">{{ (blog.content | slice:0:80) || 'No content yet...' }}</p>
+
+                        <!-- Action Buttons -->
+                        <div class="draft-actions">
+                            <button class="draft-btn draft-btn-edit" [routerLink]="['/edit', blog.id]">
+                                ✎ Edit
+                            </button>
+                            <button class="draft-btn draft-btn-delete" (click)="showDeleteConfirm(blog.id!)">
+                                🗑 Delete
+                            </button>
+                            <button class="draft-btn draft-btn-preview" [routerLink]="['/view', blog.id]">
+                                👁 Preview
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PENDING -->
+        <div *ngIf="activeTab === 'pending'" class="tab-content fade-in-up">
+            <div *ngIf="pendingBlogs.length === 0" class="empty-state-glass">
+                <div class="empty-icon">⏳</div>
+                <h3>Nothing pending</h3>
+                <p>Blogs awaiting approval will appear here.</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <div *ngFor="let blog of pendingBlogs" class="dashboard-card">
+                    <div class="card-thumb">
+                        <img [src]="blog.image || getCategoryFallback(blog.category)" (error)="handleImageError($event)"
+                            alt="Cover">
+                        <span class="status-pill pending">Pending Review</span>
+                    </div>
+                    <div class="card-details">
+                        <div class="card-meta">
+                            <span class="cat-dot {{blog.category}}"></span>
+                            <span class="cat-name">{{ blog.category || 'General' }}</span>
+                            <span class="meta-sep">•</span>
+                            <span class="date">{{ blog.createdAt | date:'MMM d' }}</span>
+                        </div>
+                        <h3 class="card-title">{{ blog.title }}</h3>
+                        <div class="card-footer">
+                            <button class="btn-premium btn-premium-secondary btn-premium-sm"
+                                [routerLink]="['/edit', blog.id]">
+                                Edit ✎
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- REJECTED -->
+        <div *ngIf="activeTab === 'rejected'" class="tab-content fade-in-up">
+            <div *ngIf="rejectedBlogs.length === 0" class="empty-state-glass">
+                <div class="empty-icon">⭐</div>
+                <h3>No rejected blogs!</h3>
+                <p>Keep up the great work. Your content is looking good.</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <div *ngFor="let blog of rejectedBlogs" class="dashboard-card rejection-card">
+                    <div class="card-thumb">
+                        <img [src]="blog.image || getCategoryFallback(blog.category)" (error)="handleImageError($event)"
+                            alt="Cover">
+                        <span class="status-pill rejected">Rejected</span>
+                    </div>
+                    <div class="card-details">
+                        <div class="rejection-reason-box" *ngIf="blog.adminComment">
+                            <span class="reason-label">Refusal Reason:</span>
+                            <p class="reason-text">{{ blog.adminComment }}</p>
+                        </div>
+                        <div class="card-meta">
+                            <span class="cat-dot {{blog.category}}"></span>
+                            <span class="cat-name">{{ blog.category || 'General' }}</span>
+                        </div>
+                        <h3 class="card-title">{{ blog.title }}</h3>
+                        <div class="card-footer actions-row">
+                            <button class="btn-premium btn-premium-primary btn-premium-sm"
+                                [routerLink]="['/edit', blog.id]">
+                                Fix & Resubmit ✎
+                            </button>
+                            <button class="btn-premium btn-premium-danger btn-premium-sm"
+                                (click)="showDeleteConfirm(blog.id!)">
+                                🗑 Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+    <!-- ===== PREMIUM DELETE CONFIRMATION MODAL ===== -->
+    <div class="modal-overlay" *ngIf="showConfirmModal" (click)="cancelDelete()">
+    <div class="confirm-modal" (click)="$event.stopPropagation()">
+        <div class="modal-icon">🗑️</div>
+        <h3 class="modal-title">Delete Blog Post?</h3>
+        <p class="modal-desc">This action is <strong>permanent</strong> and cannot be undone. The blog will be
+            completely removed.</p>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-cancel" (click)="cancelDelete()">
+                    ✕ Cancel
+                </button>
+                <button class="modal-btn modal-btn-confirm" (click)="confirmDelete()">
+                    🗑 Yes, Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== RICH TOAST NOTIFICATION ===== -->
+    <div class="toast-notification" *ngIf="toastMessage">
+        <div class="toast-icon-box">✅</div>
+        <div class="toast-body">
+            <div class="toast-title">Done!</div>
+            <div class="toast-msg">{{ toastMessage }}</div>
+        </div>
+        <div class="toast-progress"></div>
+    </div>
+

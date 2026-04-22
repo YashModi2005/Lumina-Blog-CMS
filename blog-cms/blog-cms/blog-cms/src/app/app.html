@@ -1,0 +1,41 @@
+<!-- Professional Background -->
+<div class="background-container"></div>
+
+
+<header class="navbar">
+  <div class="nav-left">
+    <a routerLink="/" class="logo">Lumina</a>
+  </div>
+
+  <nav class="nav-right">
+    <!-- Main Links -->
+    <a routerLink="/blogs" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Blogs</a>
+    
+    @if (isLoggedIn()) {
+    <button (click)="goToRandomBlog()" class="nav-link-btn">Random Blog</button>
+    }
+
+    @if (isAdmin()) {
+    <a routerLink="/admin/dashboard" routerLinkActive="active" class="dashboard-link">
+      Dashboard
+      <span class="notification-badge" *ngIf="pendingCount > 0">{{ pendingCount }}</span>
+    </a>
+    }
+
+    <!-- Account Actions -->
+    @if (isLoggedIn()) {
+    <button (click)="logout()" class="btn-premium btn-premium-secondary btn-premium-sm">Logout</button>
+    <a routerLink="/profile" class="role-badge">
+      <div class="avatar-circle">{{ username.substring(0, 1) || 'U' }}</div>
+      {{ username }}
+    </a>
+    } @else {
+    <a routerLink="/login" class="nav-right-link">Sign In</a>
+    <a routerLink="/register" class="btn-premium btn-premium-primary btn-premium-sm">Get Started</a>
+    }
+  </nav>
+</header>
+
+<div class="content-wrapper">
+  <router-outlet></router-outlet>
+</div>

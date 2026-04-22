@@ -1,0 +1,421 @@
+/* Global Styles - Premium Enterprise Theme */
+
+:root {
+  /* Color Palette - Deep & Rich */
+  --bg-color: #f1f5f9;
+  /* Slate 100 */
+  --surface-color: #ffffff;
+  --surface-color-transparent: rgba(255, 255, 255, 0.85);
+  /* More transparent */
+
+  --primary-color: #0f172a;
+  /* Slate 900 */
+  --primary-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  /* Subtle gradient */
+
+  --secondary-color: #3b82f6;
+  /* Blue 500 */
+  --secondary-hover: #2563eb;
+  --secondary-glow: rgba(59, 130, 246, 0.25);
+  /* Stronger glow */
+
+  --accent-color: #06b6d4;
+  /* Cyan 500 */
+  --accent-secondary: #3b82f6;
+  /* Blue 500 */
+  --accent-glow: rgba(6, 182, 212, 0.3);
+
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+
+  --border-color: #e2e8f0;
+
+  /* Typography */
+  --font-heading: 'Inter', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  /* Spacing */
+  --spacing-xs: 0.5rem;
+  --spacing-sm: 1rem;
+  --spacing-md: 1.5rem;
+  --spacing-lg: 2rem;
+  --spacing-xl: 4rem;
+
+  /* UI Tokens */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  /* Slightly more rounded */
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows - Soft & SaaS-like */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+  --shadow-md:
+    0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  --shadow-glow: 0 0 0 3px rgba(59, 130, 246, 0.05);
+
+  /* Transitions - Optimized */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-color);
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- BACKGROUNDS --- */
+/* Premium Subtle Dot Grid */
+.background-container {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--bg-color);
+}
+
+/* Add a subtle top mesh gradient for flavor */
+.background-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 400px;
+  background: radial-gradient(at 50% 0%, rgba(59, 130, 246, 0.05) 0%, transparent 70%);
+  /* Very faint blue top glow */
+  z-index: -1;
+}
+
+/* --- TYPOGRAPHY --- */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
+  margin-top: 0;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 2.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: 2.25rem;
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1.5rem;
+  line-height: 1.33;
+}
+
+a {
+  text-decoration: none;
+  color: var(--secondary-color);
+  transition: color var(--transition-fast);
+  font-weight: 500;
+}
+
+a:hover {
+  color: var(--secondary-hover);
+}
+
+/* --- BUTTONS --- */
+button {
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all var(--transition-fast);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.01em;
+}
+
+.btn-primary {
+  background: var(--primary-gradient);
+  color: white;
+  box-shadow: var(--shadow-md);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+}
+
+.btn-secondary {
+  background-color: white;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-secondary:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+/* --- PREMIUM BUTTONS --- */
+.btn-premium {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 1rem;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  border: none;
+  font-family: var(--font-body);
+}
+
+.btn-premium-sm {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+
+.btn-premium-primary {
+  background: linear-gradient(135deg, var(--accent-color), var(--accent-secondary));
+  color: white !important;
+  box-shadow: 0 10px 25px -5px var(--accent-glow);
+}
+
+.btn-premium-primary:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 20px 35px -8px var(--accent-glow);
+  filter: brightness(1.1);
+}
+
+.btn-premium-primary:active {
+  transform: translateY(-1px) scale(0.98);
+}
+
+.btn-premium-secondary {
+  background: #f1f5f9;
+  color: var(--text-secondary);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.btn-premium-secondary:hover {
+  background: #e2e8f0;
+  color: var(--text-primary);
+  transform: translateY(-2px);
+}
+
+/* --- INPUTS --- */
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-sm);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--secondary-color);
+  box-shadow: var(--shadow-glow);
+}
+
+/* --- UTILITIES --- */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+}
+
+/* Premium Card Style - REFINED */
+.card-pro {
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  /* Slate 200 */
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  /* Start subtle */
+  padding: var(--spacing-lg);
+  transition: all var(--transition-normal);
+  position: relative;
+}
+
+.card-pro:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  /* Lift on hover */
+  border-color: var(--secondary-glow);
+  z-index: 10;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 5px;
+  border: 2px solid #f8fafc;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* --- SHARED COMPONENTS --- */
+.author-link {
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  color: var(--secondary-color);
+  font-weight: 600;
+}
+
+.author-link:hover {
+  color: var(--secondary-hover);
+  text-decoration: underline;
+  opacity: 0.8;
+}
+
+/* =============================================
+   GLOBAL BUTTON SYSTEM (btn-premium)
+   Used across Profile, Blog Add/Edit pages
+   ============================================= */
+
+.btn-premium {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-premium:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Primary – Dark Navy */
+.btn-premium-primary {
+  background: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+
+.btn-premium-primary:hover {
+  background: #1e293b;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  transform: translateY(-2px);
+}
+
+/* Secondary – Ghost / Outlined */
+.btn-premium-secondary {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #e2e8f0;
+}
+
+.btn-premium-secondary:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+}
+
+/* Danger – Red */
+.btn-premium-danger {
+  background: #fff1f2;
+  color: #e11d48;
+  border-color: #fecaca;
+}
+
+.btn-premium-danger:hover {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.15);
+  transform: translateY(-2px);
+}
+
+/* Size Variants */
+.btn-premium-sm {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+.btn-premium-lg {
+  padding: 14px 28px;
+  font-size: 1rem;
+  border-radius: 12px;
+}

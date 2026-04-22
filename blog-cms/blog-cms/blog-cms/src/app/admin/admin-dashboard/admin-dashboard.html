@@ -1,0 +1,324 @@
+<div class="dashboard-container">
+  <!-- Toast Notification -->
+  <div class="toast" *ngIf="toastMessage">
+    {{ toastMessage }}
+  </div>
+
+  <!-- Confirm Modal Overlay -->
+  <div class="modal-overlay" *ngIf="showConfirmModal" (click)="closeConfirm()">
+    <div class="modal-glass" (click)="$event.stopPropagation()">
+      <div class="modal-icon">{{ modalIcon }}</div>
+      <h3 class="modal-title">{{ modalTitle }}</h3>
+      <p class="modal-desc">{{ confirmMessage }}</p>
+      
+      <!-- Rejection Reason Input -->
+      <div class="rejection-input-wrapper" *ngIf="showRejectionInput">
+        <textarea 
+          [(ngModel)]="rejectionReason" 
+          placeholder="Enter reason for rejection (Required)..."
+          rows="4"
+          class="rejection-textarea"
+        ></textarea>
+        <p class="text-sm text-danger" *ngIf="!rejectionReason.trim() && showRejectionInput">
+          * Reason is required to reject a blog.
+        </p>
+      </div>
+
+      <div class="modal-actions">
+        <button class="modal-btn modal-btn-cancel" (click)="closeConfirm()">Cancel</button>
+        <button 
+          class="modal-btn modal-btn-confirm" 
+          (click)="confirmAction()"
+          [disabled]="showRejectionInput && !rejectionReason.trim()"
+        >
+          {{ showRejectionInput ? 'Reject & Notify' : 'Yes, Proceed' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Section -->
+  <header class="page-header">
+    <div class="header-content">
+      <button class="back-btn" routerLink="/">
+        <i class="icon-arrow-left">‹</i>
+      </button>
+      <div>
+        <h1>Admin Overview</h1>
+        <p class="subtitle">Manage users, approve posts, and monitor platform activity.</p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon user-bg">👥</div>
+      <div class="stat-details">
+        <h3>{{ totalUsers }}</h3>
+        <p>Total Users</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon post-bg">📝</div>
+      <div class="stat-details">
+        <h3>{{ livePosts }}</h3>
+        <p>Active Posts</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon pending-bg">⏳</div>
+      <div class="stat-details">
+        <h3>{{ pendingCount }}</h3>
+        <p>Pending Review</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <div class="main-content">
+
+    <!-- Toolbar (Tabs + Search) -->
+    <div class="toolbar">
+      <div class="tabs">
+        <button [class.active]="activeTab === 'users'" (click)="setTab('users')">Users</button>
+        <button [class.active]="activeTab === 'approvals'" (click)="setTab('approvals')">Published</button>
+        <button [class.active]="activeTab === 'pendings'" (click)="setTab('pendings')">Pending <span class="badge-count"
+            *ngIf="pendingCount > 0">{{ pendingCount }}</span></button>
+        <button [class.active]="activeTab === 'analytics'" (click)="setTab('analytics')">Analytics 📊</button>
+      </div>
+
+      <div class="search-wrapper">
+        <input type="text" [(ngModel)]="searchText" (input)="applySearch()"
+          [placeholder]="activeTab === 'users' ? 'Search users...' : 'Search posts...'">
+        <span class="search-icon">🔍</span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading data...</p>
+    </div>
+
+    <!-- 1. USERS TABLE -->
+    <div *ngIf="!loading && activeTab === 'users'" class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Joined</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let user of filteredUsers">
+            <td>
+              <div class="user-cell">
+                <div class="avatar-circle">{{ user.name.charAt(0).toUpperCase() }}</div>
+                <div>
+                  <div class="fw-bold">{{ user.name }}</div>
+                  <div class="text-muted">{{ user.email }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge role-badge">{{ user.role | uppercase }}</span></td>
+            <td>{{ user.id | date:'mediumDate' }}</td>
+            <td class="text-right">
+              <a [routerLink]="['/profile', user.id]" class="btn-premium btn-premium-secondary btn-premium-sm">View</a>
+            </td>
+          </tr>
+          <tr *ngIf="filteredUsers.length === 0">
+            <td colspan="4" class="empty-cell">No users found matching your search.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. PUBLISHED POSTS TABLE -->
+    <div *ngIf="!loading && activeTab === 'approvals'" class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Date</th>
+            <th>Category</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let blog of filteredPublished">
+            <td>
+              <div class="fw-bold">{{ blog.title }}</div>
+            </td>
+            <td>
+              <div class="user-cell">
+                <span>{{ blog.author }}</span>
+              </div>
+            </td>
+            <td>{{ blog.createdAt | date:'mediumDate' }}</td>
+            <td><span class="badge category-badge">{{ blog.category }}</span></td>
+            <td class="text-right">
+              <div class="action-buttons">
+                <a [routerLink]="['/view', blog.id]" class="btn-premium btn-premium-secondary btn-premium-sm">View</a>
+                <button class="btn-premium btn-premium-secondary btn-premium-sm btn-danger-hover" *ngIf="blog.id"
+                  (click)="deleteBlog(blog.id!)" title="Permanently Delete">Delete</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredPublished.length === 0">
+            <td colspan="5" class="empty-cell">No published posts found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 3. PENDING POSTS TABLE -->
+    <div *ngIf="!loading && activeTab === 'pendings'" class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 35%">Post Details</th>
+            <th>Author</th>
+            <th>AI Safety Analysis ✨</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let blog of filteredPending">
+            <td>
+              <div class="post-preview">
+                <div class="fw-bold">{{ blog.title }}</div>
+                <div class="text-muted text-truncate">{{ blog.content | slice:0:60 }}...</div>
+                <span class="badge category-badge mt-1">{{ blog.category }}</span>
+              </div>
+            </td>
+            <td>{{ blog.author }}</td>
+            <td>
+              <div class="ai-safety-wrapper">
+                <div class="safety-score-bar">
+                  <div class="safety-fill" [style.width]="getAISafetyScore(blog) + '%'" 
+                       [class.low-safety]="getAISafetyScore(blog) < 70"></div>
+                </div>
+                <div class="safety-meta">
+                  <span class="score-text">{{ getAISafetyScore(blog) }}% Safe</span>
+                  <span class="rec-badge" [attr.data-rec]="getAIRecommendation(blog)">
+                    {{ getAIRecommendation(blog) }}
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td class="text-right">
+              <div class="action-buttons">
+                <a [routerLink]="['/view', blog.id]" class="btn-premium btn-premium-secondary btn-premium-sm">Review</a>
+                <button class="btn-premium btn-premium-primary btn-premium-sm" *ngIf="blog.id"
+                  (click)="approve(blog.id!)">Approve</button>
+                <button class="btn-premium btn-premium-secondary btn-premium-sm" *ngIf="blog.id"
+                  (click)="reject(blog.id!)">Reject</button>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredPending.length === 0">
+            <td colspan="4" class="empty-cell">
+              <div class="empty-state">
+                <span style="font-size: 2rem;">🎉</span>
+                <p>All caught up! No pending posts.</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4. ANALYTICS VIEW -->
+    <div *ngIf="!loading && activeTab === 'analytics'" class="analytics-view fade-in">
+      <div class="analytics-grid">
+        <!-- TOP PERFORMING BLOGS -->
+        <div class="analytics-card wide">
+          <h3>Top Performing Posts 🏆</h3>
+          <div class="top-blogs-list">
+            <div class="top-blog-item" *ngFor="let blog of analyticsData?.topBlogs; let i = index">
+              <div class="rank">#{{ i + 1 }}</div>
+              <div class="blog-info">
+                <h4>{{ blog.title }}</h4>
+                <p>by {{ blog.author }} • {{ blog.category }}</p>
+              </div>
+              <div class="blog-stats">
+                <div class="stat-pill">
+                  <span class="pill-label">Likes</span>
+                  <span class="pill-value">{{ blog.likes }}</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="pill-label">Comments</span>
+                  <span class="pill-value">{{ blog.comments }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CATEGORY ENGAGEMENT -->
+        <div class="analytics-card wide">
+          <h3>Engagement by Category 🏷️</h3>
+          <div class="category-stats-grid">
+            <div class="cat-stat-card" *ngFor="let cat of getCategoryKeys()">
+              <div class="cat-header">
+                <span class="cat-name">{{ cat }}</span>
+                <span class="cat-post-count">{{ analyticsData?.categoryStats[cat].posts }} Posts</span>
+              </div>
+              <div class="cat-metrics">
+                <div class="metric">
+                  <span class="m-val">{{ analyticsData?.categoryStats[cat].likes }}</span>
+                  <span class="m-lbl">Likes</span>
+                </div>
+                <div class="metric">
+                  <span class="m-val">{{ analyticsData?.categoryStats[cat].comments }}</span>
+                  <span class="m-lbl">Comments</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUTHOR LEADERBOARD -->
+        <div class="analytics-card wide">
+          <h3>Top Authors ✍️</h3>
+          <div class="top-blogs-list">
+            <div class="top-blog-item" *ngFor="let author of analyticsData?.authorStats; let i = index">
+              <div class="rank">#{{ i + 1 }}</div>
+              <div class="blog-info">
+                <h4 class="author-link" [routerLink]="['/author', author.name]">{{ author.name }}</h4>
+                <p>{{ author.posts }} published posts</p>
+              </div>
+              <div class="blog-stats">
+                <div class="stat-pill">
+                  <span class="pill-label">Likes</span>
+                  <span class="pill-value">{{ author.likes }}</span>
+                </div>
+                <div class="stat-pill">
+                  <span class="pill-label">Comments</span>
+                  <span class="pill-value">{{ author.comments }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Growth Insights -->
+      <div class="insights-banner">
+        <div class="insight-icon">💡</div>
+        <div class="insight-text">
+          <strong>Pro-Tip:</strong> {{ analyticsData?.counts.pending > 0 ? 'You have ' + analyticsData?.counts.pending +
+          ' blogs waiting for review. Keep the content flowing!' : 'Your content queue is clear! Reach out to authors
+          for new submissions.' }}
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

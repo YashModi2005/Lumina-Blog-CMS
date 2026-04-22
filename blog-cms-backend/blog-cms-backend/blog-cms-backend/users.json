@@ -1,0 +1,31 @@
+[
+  {
+    "id": 1,
+    "name": "Admin",
+    "email": "admin@gmail.com",
+    "password": "$2b$10$/Pllpp880u/7b9mR54ICi.Ja5whFQoCUAEG.x0VHhZRnsILBCeDUa",
+    "role": "admin"
+  },
+  {
+    "id": 1770209707009,
+    "name": "Yash",
+    "email": "yashumodi2005@gmail.com",
+    "password": "$2b$10$qvjI9HwmeqtBcOOLqpUpY.vCYKHShVamQY746BtZXLWuiknVyEgE.",
+    "role": "user"
+  },
+  {
+    "id": 1770280945504,
+    "name": "Dhruvil",
+    "email": "djdesai@gmail.com",
+    "password": "$2b$10$Ynq1v2jYgEaD6B9liydHTO108hx0KjqZzpeREQKHPQ4F6ppHCRpMq",
+    "role": "user"
+  },
+  {
+    "id": 1772271785383,
+    "name": "Nitya",
+    "email": "Nitya@gmail.com",
+    "password": "$2b$10$8z/EXWegdZyJ3.QRYPXDqe2d0AzwGQEJN2UnxpWokwrphwyTZ6jTm",
+    "role": "user",
+    "createdAt": "2026-02-28T09:43:05.383Z"
+  }
+]

@@ -1,0 +1,205 @@
+<!-- PREMIUM RICH TOAST -->
+<div class="toast-notification" *ngIf="toastMessage">
+  <div class="toast-icon-box">✅</div>
+  <div class="toast-body">
+    <div class="toast-title">Done!</div>
+    <div class="toast-msg">{{ toastMessage }}</div>
+  </div>
+  <div class="toast-progress"></div>
+</div>
+
+<!-- PREMIUM CONFIRM MODAL -->
+<div class="modal-overlay" *ngIf="showConfirmModal" (click)="closeConfirm()">
+  <div class="confirm-modal" (click)="$event.stopPropagation()">
+    <div class="modal-icon">{{ modalIcon }}</div>
+    <h3 class="modal-title">{{ modalTitle }}</h3>
+    <p class="modal-desc">{{ confirmMessage }}</p>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-cancel" (click)="closeConfirm()">
+        ✕ Cancel
+      </button>
+      <button class="modal-btn modal-btn-confirm" (click)="confirmAction()">
+        {{ modalIcon === '🗑️' ? '🗑 Yes, Delete' : 'Yes, Proceed' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div *ngIf="loading" class="loading">
+  <div class="loader">Loading amazing content...</div>
+</div>
+
+<!-- DASHBOARD HEADER -->
+<header class="dashboard-header fade-in">
+  <!-- Left: Greeting -->
+  <div class="header-left">
+    <span class="greeting-text">{{ greeting }},</span>
+    <h1 class="username-title">{{ username }}</h1>
+
+    <!-- Guest Onboarding CTA -->
+    <div class="guest-cta fade-in" *ngIf="!isLoggedIn()">
+      <p>
+        <a routerLink="/register" class="cta-link">Create an account</a> to
+        <span class="highlight">❤️ Like</span> &
+        <span class="highlight">🔖 Save</span> your favorite stories.
+      </p>
+    </div>
+  </div>
+
+  <!-- Right: Actions -->
+  <div class="header-right">
+    <div class="sort-box-glass">
+      <select [(ngModel)]="sortBy" (change)="onSortChange(sortBy)">
+        <option value="newest">Sort: Newest</option>
+        <option value="oldest">Sort: Oldest</option>
+      </select>
+    </div>
+
+    <div class="search-box-glass">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="Search insights..." [(ngModel)]="searchText" (input)="onSearchChange()" />
+    </div>
+
+    <a *ngIf="isAdmin()" routerLink="/add" class="btn-primary-glass">
+      <span>+</span> New Blog
+    </a>
+
+    <a *ngIf="isLoggedIn()" routerLink="/profile" class="profile-btn-glass">
+      {{ username.charAt(0).toUpperCase() }}
+    </a>
+  </div>
+</header>
+
+<!-- CATEGORY TABS -->
+<nav class="category-tabs fade-in">
+  <button *ngFor="let cat of categories" class="tab-chip" [class.active]="selectedCategory === cat"
+    (click)="filterByCategory(cat)">
+    {{ cat }}
+  </button>
+</nav>
+
+
+<!-- BLOG LIST -->
+<ng-container>
+
+  <!-- Empty State -->
+  <div *ngIf="!loading && filteredBlogs.length === 0" class="empty">
+    No blogs found. Try adjusting your search!
+  </div>
+
+  <!-- Blog Cards Grid -->
+  <div class="blog-list" *ngIf="!loading && filteredBlogs.length > 0">
+    <div class="blog-card" *ngFor="let blog of filteredBlogs; trackBy: trackById">
+      <!-- Blog Cover -->
+      <div class="card-image-wrapper">
+        <img class="blog-cover-img" [src]="blog.image || getCategoryFallback(blog.category)"
+          (error)="handleImageError($event, blog.category)" alt="Blog cover" />
+      </div>
+
+      <div class="card-content">
+        <span class="category-tag">{{ blog.category || 'General' }}</span>
+
+        <h3>{{ blog.title }}</h3>
+
+        <div class="meta-info">
+          <span class="author-link" [routerLink]="['/author', blog.author]">By {{ blog.author }}</span>
+          <span>{{ getReadTime(blog.content) }} min read</span>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="actions">
+
+          <!-- View Blog -->
+          <a [routerLink]="['/view', blog.id]" class="view-btn-premium">
+            Read More
+          </a>
+
+          <div class="btn-icon-group">
+            <!-- Like Button -->
+            <button class="btn-icon like-btn" (click)="toggleLike(blog)" [class.liked]="isLiked(blog)"
+              [title]="isLiked(blog) ? 'Unlike' : 'Like'">
+              <span class="heart-icon-wrapper">
+                <svg [attr.fill]="isLiked(blog) ? '#ef4444' : 'none'"
+                  [attr.stroke]="isLiked(blog) ? '#ef4444' : 'currentColor'" xmlns="http://www.w3.org/2000/svg"
+                  width="20" height="20" viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round"
+                  stroke-linejoin="round" class="heart-svg">
+                  <path
+                    d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.505 4.04 3 5.5L12 21l7-7Z" />
+                </svg>
+              </span>
+              <span class="btn-stat" *ngIf="blog.likes && blog.likes.length > 0">{{ blog.likes.length }}</span>
+            </button>
+
+            <!-- Save Button -->
+            <button class="btn-icon save-btn" (click)="blog.id && toggleSave(blog.id)"
+              [class.saved]="blog.id && isSaved(blog.id)" title="Save for later">
+              <svg *ngIf="blog.id && !isSaved(blog.id)" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+              <svg *ngIf="blog.id && isSaved(blog.id)" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+              </svg>
+            </button>
+
+            <!-- Admin Only -->
+            <ng-container *ngIf="isAdmin()">
+              <a [routerLink]="['/edit', blog.id]" class="btn-icon edit-btn" title="Edit">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
+              </a>
+              <button (click)="delete(blog.id!)" class="btn-icon delete-btn" title="Delete">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                  <line x1="10" x2="10" y1="11" y2="17" />
+                  <line x1="14" x2="14" y1="11" y2="17" />
+                </svg>
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Pagination -->
+<div class="pagination-section" *ngIf="totalBlogs > pageSize">
+  <div class="pagination-container">
+    <!-- Previous Button -->
+    <button class="pagination-btn" (click)="prevPage()" [disabled]="currentPage === 1" title="Previous Page">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m15 18-6-6 6-6" />
+      </svg>
+      <span>Previous</span>
+    </button>
+
+    <!-- Page Info -->
+    <div class="page-indicator">
+      <span class="current-page">{{ currentPage }}</span>
+      <span class="divider">/</span>
+      <span class="total-pages">{{ totalPages }}</span>
+    </div>
+
+    <!-- Next Button -->
+    <button class="pagination-btn" (click)="nextPage()" [disabled]="currentPage * pageSize >= totalBlogs"
+      title="Next Page">
+      <span>Next</span>
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9 18 6-6-6-6" />
+      </svg>
+    </button>
+  </div>
+</div>

@@ -1,0 +1,239 @@
+<div class="glass-page-wrapper" *ngIf="blog">
+
+  <!-- Toast Notification -->
+  <div class="toast" *ngIf="toastMessage">
+    {{ toastMessage }}
+  </div>
+
+  <!-- Confirm Modal Overlay -->
+  <div class="modal-overlay" *ngIf="showConfirmModal">
+    <div class="modal-glass">
+      <h3>{{ showRejectionInput ? 'Reject Blog' : 'Confirmation' }}</h3>
+      <p>{{ confirmMessage }}</p>
+
+      <!-- Rejection Reason -->
+      <div class="rejection-input-area" *ngIf="showRejectionInput" style="margin: 20px 0;">
+        <textarea 
+          [(ngModel)]="rejectionReason" 
+          placeholder="Enter the reason for rejection... (Required)"
+          class="rejection-textarea"
+          rows="4"
+          style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; resize: none; font-family: inherit;"
+        ></textarea>
+        <p *ngIf="!rejectionReason.trim()" style="color: #ef4444; font-size: 0.8rem; margin-top: 5px; text-align: left;">
+          * Reason is mandatory.
+        </p>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="closeConfirm()">Cancel</button>
+        <button 
+          class="btn-confirm" 
+          (click)="confirmAction()"
+          [disabled]="showRejectionInput && !rejectionReason.trim()"
+        >
+          {{ showRejectionInput ? 'Reject & Notify' : 'Yes, Proceed' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  <aside class="interaction-bar">
+    <div class="bar-glass">
+      <button class="action-btn-p like-btn" [class.is-liked]="isLiked" (click)="toggleLike()"
+        [title]="isLiked ? 'Unlike' : 'Like'">
+        <div class="heart-icon-wrapper">
+          <svg viewBox="0 0 24 24" class="heart-svg">
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+        </div>
+        <span class="action-count">{{ blog.likes?.length || 0 }}</span>
+      </button>
+
+      <div class="bar-divider"></div>
+
+      <button class="action-btn-p comment-btn" (click)="scrollToComments()" title="Go to comments">
+        <svg viewBox="0 0 24 24" class="bar-svg">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+        <span class="action-count">{{ comments.length }}</span>
+      </button>
+
+    </div>
+
+    <!-- AI Button Moved Outside the Card -->
+    <button class="ai-summary-pill-btn standalone" (click)="summarizeBlog()" [disabled]="isSummarizing" title="Generate AI Summary">
+      <div class="pill-content">
+        <span class="sparkle-mini" *ngIf="!isSummarizing">✨</span>
+        <span class="pill-text">{{ isSummarizing ? 'Analyzing Content...' : 'AI Summary' }}</span>
+        <div class="loading-dots" *ngIf="isSummarizing">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </button>
+  </aside>
+
+  <article class="glass-island fade-in-up">
+
+    <!-- ISLAND HERO SECTION -->
+    <div class="island-hero">
+      <!-- Back Button (Top Left of Hero) -->
+      <button class="btn-back-hero" (click)="goBack()">
+        <span class="icon-arrow">←</span> Back
+      </button>
+
+      <img [src]="heroImage" (error)="handleImageError($event)" class="island-cover-img" alt="Cover">
+      <div class="hero-overlay-gradient"></div>
+
+      <div class="hero-badges">
+        <span class="category-badge">{{ blog.category || 'General' }}</span>
+        <span *ngIf="blog.status === 'pending'" class="status-badge pending">Pending Approval</span>
+      </div>
+
+      <!-- ADMIN ACTIONS BANNER -->
+      <div *ngIf="blog.status === 'pending' && isAdmin()" class="admin-actions-overlay">
+        <button class="btn-premium btn-premium-primary" (click)="approve()">✅ Approve</button>
+        <button class="btn-premium btn-premium-secondary" (click)="reject()">❌ Reject</button>
+      </div>
+    </div>
+
+    <!-- CONTENT BODY -->
+    <div class="island-body">
+      <div class="title-header">
+        <h1 class="island-title">{{ blog.title }}</h1>
+
+        <div class="inline-meta">
+          <span class="meta-item author">By <strong class="author-link" [routerLink]="['/author', blog.author]">{{
+              blog.author }}</strong></span>
+          <span class="meta-dot">·</span>
+          <span class="meta-item date">{{ blog.createdAt | date:'mediumDate' }}</span>
+
+
+        </div>
+
+        <!-- AI CONTENT INSIGHTS -->
+        <div class="ai-insights-row fade-in-up" *ngIf="sentimentLabel">
+          <div class="insight-badge sentiment" [attr.data-sentiment]="sentimentLabel">
+            <span class="insight-icon">🎭</span> {{ sentimentLabel }} Tone
+          </div>
+          <div class="insight-badge readability">
+            <span class="insight-icon">📖</span> {{ readabilityLabel }} Level
+          </div>
+        </div>
+      </div>
+
+      <!-- AI SUMMARY CARD -->
+      <div class="ai-summary-card" *ngIf="isSummarizing || blogSummary">
+        <div class="ai-card-header">
+          <span class="ai-sparkle-icon">✨</span>
+          <span class="ai-card-title">Neural Summary</span>
+        </div>
+        <div class="ai-card-content">
+          <div *ngIf="isSummarizing" class="ai-thinking-wrapper">
+            <div class="neural-nodes">
+              <span></span><span></span><span></span>
+            </div>
+            <p>Analyzing content with Lumina AI...</p>
+          </div>
+          <p *ngIf="!isSummarizing" class="summary-text">{{ blogSummary }}</p>
+        </div>
+      </div>
+
+      <div class="content-text">
+        {{ blog.content }}
+      </div>
+    </div>
+
+    <hr class="glass-divider" />
+
+    <!-- COMMENTS SECTION -->
+    <div class="island-comments">
+      <div class="comments-header-row">
+        <h3 class="footer-heading">Comments</h3>
+        <span class="comment-count-pill">{{ comments.length }}</span>
+      </div>
+
+      <!-- Comment Input Area -->
+      <div class="glass-input-area" *ngIf="isLoggedIn(); else loginMetadata">
+        <div class="input-avatar">
+          {{ getInitials(currentUserDisplayName) }}
+        </div>
+        <div class="input-box-wrapper">
+          <textarea 
+            [(ngModel)]="commentText" 
+            placeholder="Share your thoughts on this story..." 
+            class="premium-textarea"
+            (input)="autoExpand($event)"
+            [disabled]="isSubmitting"></textarea>
+          <div class="input-footer">
+            <button class="btn-clear-text" (click)="commentText = ''" *ngIf="commentText && !isSubmitting">Clear</button>
+            <button 
+              class="btn-premium btn-premium-primary btn-premium-sm" 
+              [disabled]="!commentText.trim() || isSubmitting" 
+              (click)="addComment()">
+              <span *ngIf="!isSubmitting">Post Comment</span>
+              <span *ngIf="isSubmitting" class="loading-flex">
+                <svg class="btn-spinner" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="3"></circle>
+                </svg>
+                Posting...
+              </span>
+              <svg *ngIf="!isSubmitting" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 14-7-7 14-2-7-5-2Z"/><path d="m13 13 8-8"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #loginMetadata>
+        <div class="login-prompt">
+          <div class="prompt-icon">💬</div>
+          <p>Join the conversation. <a routerLink="/login">Sign In</a> to leave a comment.</p>
+        </div>
+      </ng-template>
+
+      <!-- Comment List -->
+      <div class="comment-list">
+        <div class="glass-comment fade-in-up" *ngFor="let comment of comments; index as i; trackBy: trackByComment"
+          [class.is-admin-comment]="comment.role === 'admin'" [style.animation-delay]="(i * 0.1) + 's'">
+          <div class="comment-avatar">
+            {{ getInitials(comment.username) }}
+          </div>
+          <div class="comment-content">
+            <div class="comment-header">
+              <div class="c-user-wrapper">
+                <span class="c-user">{{ comment.username }}</span>
+                <span *ngIf="comment.role === 'admin'" class="admin-badge">ADMIN</span>
+              </div>
+              <span class="c-time">{{ comment.createdAt | date:'mediumDate' }}</span>
+            </div>
+            <p class="c-body">{{ comment.text }}</p>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="comments.length === 0" class="empty-comments">
+          <div class="empty-icon-glass">💬</div>
+          <h4>No comments yet</h4>
+          <p>Be the first to share what you think!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="island-footer">
+      <!-- ADMIN ACTIONS (Bottom) -->
+      <div *ngIf="blog.status === 'pending' && isAdmin()" class="admin-footer-actions">
+        <button class="btn-premium btn-premium-primary" (click)="approve()">Approve</button>
+        <button class="btn-premium btn-premium-secondary" (click)="reject()">Reject</button>
+      </div>
+
+      <div class="back-link-wrapper">
+        <button class="btn-premium btn-premium-secondary btn-premium-lg" (click)="goBack()">
+          <span class="icon-arrow">←</span> Back to Blogs
+        </button>
+      </div>
+    </div>
+
+  </article>
+
+</div>

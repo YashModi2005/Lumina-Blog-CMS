@@ -1,0 +1,22 @@
+# Dependencies
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Environment
+.env
+
+# Large Files
+*.zip
+*.rar
+*.7z
+*.docx
+*.pdf
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDEs
+.vscode/
+.idea/

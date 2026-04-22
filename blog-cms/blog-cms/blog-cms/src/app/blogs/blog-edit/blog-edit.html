@@ -1,0 +1,56 @@
+<div class="edit-page">
+  <div class="edit-card">
+    <h2>Edit Blog Post</h2>
+
+    <!-- Rejection Feedback -->
+    <div class="rejection-feedback-banner" *ngIf="originalBlog?.status === 'rejected'">
+      <div class="banner-icon">⚠️</div>
+      <div class="banner-content">
+        <h4>Reason for Rejection:</h4>
+        <p>"{{ originalBlog?.adminComment }}"</p>
+        <span class="banner-hint">Please address the feedback above before resubmitting.</span>
+      </div>
+    </div>
+
+    <form (ngSubmit)="updateBlog()">
+      <!-- ... (rest of the form remains same) ... -->
+      <div class="form-group">
+        <label>Title</label>
+        <input type="text" [(ngModel)]="title" name="title" required />
+      </div>
+
+      <div class="form-group">
+        <label>Author</label>
+        <input type="text" [(ngModel)]="author" name="author" required />
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <input type="text" [(ngModel)]="category" name="category" required />
+      </div>
+
+      <div class="form-group">
+        <label>Cover Image URL (Optional)</label>
+        <input type="text" [(ngModel)]="image" name="image" placeholder="https://example.com/image.jpg" />
+      </div>
+
+      <div class="form-group">
+        <label>Content</label>
+        <textarea rows="8" [(ngModel)]="content" name="content" required></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-premium btn-premium-secondary" routerLink="/profile"
+          [disabled]="isSubmitting">Cancel</button>
+
+        <button type="button" class="btn-premium btn-premium-secondary" (click)="updateBlog(true)" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Saving...' : 'Save as Draft 💾' }}
+        </button>
+
+        <button type="submit" class="btn-premium btn-premium-primary" [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Processing...' : (originalBlog?.status === 'rejected' ? 'Save & Resubmit 🚀' : 'Update & Publish ✨') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

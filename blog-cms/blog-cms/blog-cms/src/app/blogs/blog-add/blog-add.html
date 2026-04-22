@@ -1,0 +1,70 @@
+<div class="add-page">
+  <div class="add-card">
+    <div class="toast" *ngIf="toastMessage">
+      {{ toastMessage }}
+    </div>
+    <h2>Create New Blog Post</h2>
+
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" [(ngModel)]="title" placeholder="Enter an engaging title..." />
+    </div>
+
+    <div class="form-group">
+      <label>Cover Image URL (Optional)</label>
+      <input type="text" [(ngModel)]="image" placeholder="https://example.com/image.jpg" />
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Category</label>
+        <button type="button" class="ai-suggest-btn" (click)="suggestCategory()" [disabled]="isSuggestingCategory || !title">
+          <span *ngIf="!isSuggestingCategory">✨ AI Suggest</span>
+          <span *ngIf="isSuggestingCategory" class="ai-loading">Thinking...</span>
+        </button>
+      </div>
+      <select [(ngModel)]="category">
+        <option value="" disabled selected>Select a category</option>
+        <option value="Tech">Tech</option>
+        <option value="AI">AI</option>
+        <option value="Travel">Travel</option>
+        <option value="Health">Health</option>
+        <option value="Business">Business</option>
+        <option value="Others">Others</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Author</label>
+      <input type="text" [(ngModel)]="author" readonly class="readonly-input" />
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Content</label>
+        <span class="char-count" [class.short]="isContentTooShort">
+          {{ content.length }} / 500
+        </span>
+      </div>
+      <textarea rows="8" [(ngModel)]="content" placeholder="Share your story..."></textarea>
+      <p class="limit-error" *ngIf="content.length > 0 && isContentTooShort">
+        ⚠️ AI Quality Requirement: Minimum 500 characters.
+      </p>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-premium btn-premium-secondary" (click)="goHome()">
+        Cancel
+      </button>
+
+      <button class="btn-premium btn-premium-secondary" (click)="addBlog(true)" [disabled]="isSubmitting">
+        <span>{{ isSubmitting ? 'Saving...' : 'Save as Draft 💾' }}</span>
+      </button>
+
+      <button class="btn-premium btn-premium-primary" (click)="addBlog(false)" 
+              [disabled]="isSubmitting || isContentTooShort">
+        <span>{{ isSubmitting ? 'Submitting...' : 'Submit ✨' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
