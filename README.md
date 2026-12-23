@@ -1,107 +1,146 @@
-# ✨ Lumina Blog CMS: AI-Powered Publishing 🚀
+# ✨ Lumina Blog CMS
+
+A full-stack blog platform. Authors write posts, an admin approves them, and readers can like and comment.
+
+Built with **Angular 21**, **Node.js / Express** and **MongoDB**.
+
+![Admin dashboard](docs/admin-dashboard.png)
+
+---
+
+## 🔐 Demo Logins
+
+Run `npm run seed` in the backend folder (step 2 below) to create these accounts on your own computer:
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@lumina.test` | `Admin@123` |
+| **Author** | `asha@lumina.test` | `Author@123` |
+| **Author** | `ravi@lumina.test` | `Author@123` |
+
+Log in at http://localhost:4200/login. The admin finds everything under **Dashboard** in the top menu.
+
+> These passwords are public, so the command only works with a MongoDB on your own computer.
+> For a real website, create your own admin (see [Your own admin account](#your-own-admin-account)).
+
+---
+
+## 🚀 Installation
 
 > [!TIP]
-> **New to the project?** See the beginner-friendly [HOW_TO_RUN_GUIDE.txt](HOW_TO_RUN_GUIDE.txt) for step-by-step setup.
+> New to programming? [HOW_TO_RUN_GUIDE.txt](HOW_TO_RUN_GUIDE.txt) explains every step from an empty laptop.
 
-**Lumina** is a professional-grade Fullstack Blog Content Management System (CMS). It is designed to be highly scalable and features an "Invisible AI" architecture that assists users through non-chatbot neural capabilities.
+### 1. Install these first
+- [Node.js](https://nodejs.org/) LTS (22.12 or newer)
+- [MongoDB Community Server](https://www.mongodb.com/try/download/community), installed as a service
+
+### 2. Start the backend
+Windows Command Prompt:
+
+```bat
+git clone https://github.com/YashModi2005/Lumina-Blog-CMS.git
+cd Lumina-Blog-CMS\blog-cms-backend\blog-cms-backend\blog-cms-backend
+npm install
+copy .env.example .env
+npm run seed
+npm start
+```
+
+On Mac or Linux, use `/` in the path and `cp` instead of `copy`.
+
+You should see `Connected to MongoDB` and `Server running on http://localhost:3000`. Keep this window open.
+
+### 3. Start the website
+Open a **second** terminal in the project folder:
+
+```bat
+cd blog-cms\blog-cms\blog-cms
+npm install
+npm start
+```
+
+### 4. Open it
+Go to http://localhost:4200 and log in with a demo account from the table above.
+
+### Settings (`.env` in the backend folder)
+
+| Name | Needed? | What it does |
+| :--- | :--- | :--- |
+| `MONGODB_URI` | Yes | Database address. The example value works with a local MongoDB. |
+| `JWT_SECRET` | Recommended | Signs the logins. Without it, everyone must log in again after each server restart. `.env.example` shows how to make one. |
+| `PORT` | No | Backend port. The website expects `3000`. |
 
 ---
 
-## 🌟 Key "Neural Engine" Features
+## 👥 What each role can do
 
-### 🧠 AI Smart Categorization
-- Automatically classifies blog posts based on their titles.
-- **Viva Logic**: Uses keyword extraction to reduce manual metadata tagging.
+| | Guest | Author | Admin |
+| :--- | :---: | :---: | :---: |
+| Read published posts, search, filter | ✅ | ✅ | ✅ |
+| Like and comment | | ✅ | ✅ |
+| Write posts and save drafts | | ✅ | ✅ |
+| Edit and delete own posts | | ✅ | ✅ |
+| Approve or reject posts | | | ✅ |
+| See users and analytics | | | ✅ |
 
-### 📜 AI Smart Summarizer
-- A standalone, floating pill-button on the sidebar that generates real-time summaries.
-- **Viva Logic**: Implements text segmentation and neural pulse animations for UX engagement.
+Anyone can become an author with **Get Started** on the website. A new or edited post waits for the admin before it is public.
 
-### 🎭 Content Insights (NLP Analysis)
-- **Sentiment Detection**: Identifies the "vibe" of the post (Positive/Informative/Critical).
-- **Readability Level**: Analyzes linguistic complexity (Beginner/Intermediate/Advanced).
+## 💡 Smart features
 
-### 🛡️ AI-Assisted Governance (Admin Dashboard)
-- **Neural Safety Scan**: Every pending blog is pre-scored by AI for quality.
-- **Fast-Track Approvals**: Helps Admins manage high volumes of content by recommending actions based on AI Safety Scores.
+These use simple word and length rules in the browser. They do not call an AI model.
+
+- **Category suggestion:** picks a category from words in the title.
+- **Summary:** shows the first three longer sentences of a post.
+- **Tone and reading level:** counts positive and negative words, and the number of words.
+- **Safety score:** helps the admin review pending posts, using length, warning words and very long words.
 
 ---
 
-## 🔐 Accounts
+## 🛠️ For developers
 
-Anyone can register as an author on the website. Create the first admin from the backend folder:
+### Your own admin account
+From the backend folder:
 
-```bash
+```bat
 npm run create-admin -- you@example.com "your-password" "Your Name"
 ```
 
----
+If the email already exists, that user becomes an admin and gets the new password.
 
-## 🛠️ Technical Details (Backend)
+### Main endpoints
+Log in first, then send the token as `Authorization: Bearer <token>`.
 
-### 📂 Database Structure (MongoDB)
-- **Users**: Role-based access control (Admin/User).
-- **Blogs**: Segregated collections for `published`, `pending`, `draft`, and `rejected` posts to ensure data integrity.
-- **Comments**: High-performance interaction tracking.
+| Method | Address | Who | What |
+| :--- | :--- | :--- | :--- |
+| POST | `/api/register` | Everyone | Create an author account |
+| POST | `/api/login` | Everyone | Returns the login token |
+| GET | `/blogs` | Everyone | Published posts (`page`, `limit`, `search`, `category`, `sortBy`) |
+| GET | `/blogs/:id` | Everyone | One post. Unpublished posts: only the author and admins |
+| POST | `/blogs` | Logged in | Create a post |
+| PUT | `/blogs/:id` | Author, admin | Edit. An admin approves with `{ "status": "published" }` |
+| DELETE | `/blogs/:id` | Author, admin | Delete |
+| POST | `/blogs/:id/like` | Logged in | Like or unlike |
+| GET, POST | `/comments/:blogId`, `/comments` | Everyone, logged in | Read, add comments |
+| GET | `/api/users` | Admin | All users |
+| GET | `/api/analytics/stats` | Admin | Dashboard numbers |
 
-### 🔗 Key Endpoints
-- `POST /api/login`: Returns a login token. Send it as `Authorization: Bearer <token>`.
-- `GET /blogs`: Public feed of published posts.
-- `PUT /blogs/:id` with `{ "status": "published" }`: Approve a post (admin only).
-- `GET /api/analytics/stats`: Dashboard numbers (admin only).
-
----
-
-## 🚀 Installation & Setup
-
-### 1. Prerequisites
-- [Node.js](https://nodejs.org/) (LTS Version).
-- [MongoDB](https://www.mongodb.com/) (Local or Atlas).
-
-### 2. Backend Setup
-```bash
-cd blog-cms-backend/blog-cms-backend/blog-cms-backend
-npm install
-cp .env.example .env    # then fill in MONGODB_URI and JWT_SECRET (Windows CMD: copy .env.example .env)
-npm start
-```
-
-### 3. Frontend Setup
-```bash
-cd blog-cms/blog-cms/blog-cms
-npm install
-npm start
-```
-
----
-
-## 📥 How to Run After Downloading from GitHub
-
-If you have just cloned or downloaded this project, follow these steps to get it running:
-
-1. **Extract/Open** the project folder.
-2. **Setup Backend**:
-   - Open a terminal in `blog-cms-backend/blog-cms-backend/blog-cms-backend`.
-   - Run `npm install` to install dependencies.
-   - Copy `.env.example` to `.env` and fill in `MONGODB_URI` and `JWT_SECRET`.
-   - Run `npm start` to start the server.
-   - Create your admin account (see **Accounts** above).
-3. **Setup Frontend**:
-   - Open a new terminal in `blog-cms/blog-cms/blog-cms`.
-   - Run `npm install` to install dependencies.
-   - Run `npm start` to launch the website.
-4. **Access**: Open [http://localhost:4200](http://localhost:4200) in your browser.
-
----
-
-## 🧪 Tests
-
-- Backend: `npm test` (needs MongoDB; it uses and empties a separate database called `lumina_test`).
+### Tests
+- Backend: `npm test`. Needs MongoDB. It uses, and empties, a separate database called `lumina_test`.
 - Frontend: `npx ng test --watch=false`
 
+### Folders
+- `blog-cms-backend/blog-cms-backend/blog-cms-backend`: the server
+- `blog-cms/blog-cms/blog-cms`: the Angular website
+
+## ❓ Problems
+
+| Message | What to do |
+| :--- | :--- |
+| `MONGODB_URI is not set` | Run `copy .env.example .env` in the backend folder. |
+| `Could not start: connect ECONNREFUSED` | MongoDB is not running. Open Windows **Services** and start **MongoDB Server**. |
+| `EADDRINUSE` (port 3000) | The backend is already running in another window. Close that one. |
+| Demo login says "Invalid credentials" | Run `npm run seed` again. It resets the demo passwords. |
+
 ---
 
-## 💎 Project Philosophy
-Lumina was built to prove that AI doesn't always need a "chat box." By integrating AI into the **workflow**, we've created a system that is faster, safer, and more intelligent than standard CMS platforms.
-
-Developed with ❤️ by **[Your Name]**
+Developed by **Yash Modi**

@@ -45,10 +45,9 @@ STEP 3: RUN THE BACKEND (The Brain)
    npm install
 6. Copy the settings file (Windows):
    copy .env.example .env
-   Open .env and fill in MONGODB_URI and JWT_SECRET. The file explains how.
-   (Skip the copy if you already have a .env file. Just add JWT_SECRET to it.)
-7. Create your admin account (use your own email and password):
-   node create-admin.js you@example.com "your-password" "Your Name"
+   (Skip this if you already have a .env file.)
+7. Create the demo accounts and sample posts:
+   npm run seed
 8. Start the backend server by typing:
    node server.js
 9. You should see "Connected to MongoDB" and "Server running on 
@@ -77,14 +76,24 @@ STEP 5: ACCESS THE WEBSITE
 --------------------------------------------------------------------------------
 🔑 LOGIN CREDENTIALS
 --------------------------------------------------------------------------------
-- Admin: the email and password you chose in STEP 3, line 7.
-- Author: click "Register" on the website to make an account.
+These accounts are created by "npm run seed" (STEP 3, line 7):
+
+ADMIN LOGIN:
+- Email: admin@lumina.test
+- Password: Admin@123
+
+AUTHOR LOGIN:
+- Email: asha@lumina.test
+- Password: Author@123
+
+To make your own admin, type this in the backend folder:
+   node create-admin.js you@example.com "your-password" "Your Name"
 
 --------------------------------------------------------------------------------
 💡 TROUBLESHOOTING (If it doesn't work)
 --------------------------------------------------------------------------------
 - "npm command not found": Restart your laptop after installing Node.js.
-- "Database connection failed": Make sure MongoDB is installed and running.
+- "Could not start" or "ECONNREFUSED": Make sure MongoDB is installed and running.
 - "Port 3000 already in use": Close any other terminals or restart VS Code.
 
 Happy Coding! 🚀
