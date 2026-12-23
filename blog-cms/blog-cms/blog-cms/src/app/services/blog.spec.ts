@@ -1,16 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { BlogService } from './blog.service';
 
-import { Blog } from './blog';
-
-describe('Blog', () => {
-  let service: Blog;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(Blog);
-  });
-
+describe('BlogService', () => {
   it('should be created', () => {
-    expect(service).toBeTruthy();
+    TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+    expect(TestBed.inject(BlogService)).toBeTruthy();
   });
 });

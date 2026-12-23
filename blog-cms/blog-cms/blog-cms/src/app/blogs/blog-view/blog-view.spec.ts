@@ -1,23 +1,18 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { BlogViewComponent } from './blog-view';
 
-import { BlogView } from './blog-view';
-
-describe('BlogView', () => {
-  let component: BlogView;
-  let fixture: ComponentFixture<BlogView>;
-
-  beforeEach(async () => {
+describe('BlogViewComponent', () => {
+  it('should create', async () => {
     await TestBed.configureTestingModule({
-      imports: [BlogView]
-    })
-    .compileComponents();
+      imports: [BlogViewComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
 
-    fixture = TestBed.createComponent(BlogView);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    const fixture = TestBed.createComponent(BlogViewComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

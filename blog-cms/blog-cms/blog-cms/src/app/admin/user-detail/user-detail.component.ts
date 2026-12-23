@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { UserService } from '../../services/user.service';
 
 @Component({
   selector: 'app-user-detail',
@@ -14,14 +14,15 @@ export class UserDetailComponent implements OnInit {
 
   constructor(
     private route: ActivatedRoute,
-    private http: HttpClient
+    private userService: UserService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit() {
-    const id = this.route.snapshot.paramMap.get('id');
-    this.http.get<any[]>('http://localhost:3000/api/users')
-      .subscribe(users => {
-        this.user = users.find(u => u.id == id);
-      });
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    this.userService.getUserById(id).subscribe(user => {
+      this.user = user;
+      this.cdr.detectChanges();
+    });
   }
 }

@@ -19,6 +19,11 @@ export class AuthService {
     const id = sessionStorage.getItem('id');
     const createdAt = sessionStorage.getItem('createdAt');
 
+    if (!sessionStorage.getItem('token')) {
+      sessionStorage.clear(); // logged in before tokens existed: log in again
+      return;
+    }
+
     if (name && email && role) {
       this.userSubject.next({ 
         name, 
@@ -35,6 +40,7 @@ export class AuthService {
     sessionStorage.setItem('email', user.email);
     sessionStorage.setItem('role', user.role);
     sessionStorage.setItem('username', user.name); // Legacy support
+    if (user.token) sessionStorage.setItem('token', user.token);
     if (user.id) sessionStorage.setItem('id', user.id.toString());
     if (user.createdAt) sessionStorage.setItem('createdAt', user.createdAt);
 
@@ -44,6 +50,10 @@ export class AuthService {
   clearUser() {
     sessionStorage.clear();
     this.userSubject.next(null);
+  }
+
+  getToken(): string | null {
+    return sessionStorage.getItem('token');
   }
 
   isAdmin(): boolean {

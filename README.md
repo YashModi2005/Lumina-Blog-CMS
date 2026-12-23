@@ -1,5 +1,8 @@
 # ✨ Lumina Blog CMS: AI-Powered Publishing 🚀
 
+> [!TIP]
+> **New to the project?** See the beginner-friendly [HOW_TO_RUN_GUIDE.txt](HOW_TO_RUN_GUIDE.txt) for step-by-step setup.
+
 **Lumina** is a professional-grade Fullstack Blog Content Management System (CMS). It is designed to be highly scalable and features an "Invisible AI" architecture that assists users through non-chatbot neural capabilities.
 
 ---
@@ -24,12 +27,13 @@
 
 ---
 
-## 🔐 Credentials for Viva
+## 🔐 Accounts
 
-| User Role | Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | `admin@gmail.com` | `admin` |
-| **Author** | `djdesai@gmail.com` | `123456` |
+Anyone can register as an author on the website. Create the first admin from the backend folder:
+
+```bash
+npm run create-admin -- you@example.com "your-password" "Your Name"
+```
 
 ---
 
@@ -41,10 +45,10 @@
 - **Comments**: High-performance interaction tracking.
 
 ### 🔗 Key Endpoints
-- `POST /api/login`: Secure authentication with bcrypt.
-- `GET /api/blogs/published`: Public feed access.
-- `PUT /api/blogs/approve/:id`: Admin-only approval route.
-- `GET /api/analytics`: Neural performance metrics.
+- `POST /api/login`: Returns a login token. Send it as `Authorization: Bearer <token>`.
+- `GET /blogs`: Public feed of published posts.
+- `PUT /blogs/:id` with `{ "status": "published" }`: Approve a post (admin only).
+- `GET /api/analytics/stats`: Dashboard numbers (admin only).
 
 ---
 
@@ -58,7 +62,8 @@
 ```bash
 cd blog-cms-backend/blog-cms-backend/blog-cms-backend
 npm install
-node server.js
+cp .env.example .env    # then fill in MONGODB_URI and JWT_SECRET (Windows CMD: copy .env.example .env)
+npm start
 ```
 
 ### 3. Frontend Setup
@@ -78,12 +83,21 @@ If you have just cloned or downloaded this project, follow these steps to get it
 2. **Setup Backend**:
    - Open a terminal in `blog-cms-backend/blog-cms-backend/blog-cms-backend`.
    - Run `npm install` to install dependencies.
-   - Run `node server.js` to start the server.
+   - Copy `.env.example` to `.env` and fill in `MONGODB_URI` and `JWT_SECRET`.
+   - Run `npm start` to start the server.
+   - Create your admin account (see **Accounts** above).
 3. **Setup Frontend**:
    - Open a new terminal in `blog-cms/blog-cms/blog-cms`.
    - Run `npm install` to install dependencies.
    - Run `npm start` to launch the website.
 4. **Access**: Open [http://localhost:4200](http://localhost:4200) in your browser.
+
+---
+
+## 🧪 Tests
+
+- Backend: `npm test` (needs MongoDB; it uses and empties a separate database called `lumina_test`).
+- Frontend: `npx ng test --watch=false`
 
 ---
 

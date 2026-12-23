@@ -1,29 +1,24 @@
 const express = require('express');
 const cors = require('cors');
-const fs = require('fs');
-const path = require('path');
 require('dotenv').config();
 const mongoose = require('mongoose');
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('✅ Connected to MongoDB'))
-  .catch(err => console.error('❌ MongoDB connection error:', err));
-
-
-const { requireLogin, requireAdmin } = require('./rolegaurd');
+const { optionalLogin, requireLogin, requireAdmin } = require('./rolegaurd');
+const { sendError, numericId } = require('./middleware/errors');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 /* ================= MIDDLEWARE ================= */
 
 app.use(cors({
   origin: '*', // Allow all origins for dev
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-role', 'x-userid', 'x-email', 'x-username']
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
+app.param('id', numericId);
+app.param('blogId', numericId);
 
 const { PublishedBlog, PendingBlog, DraftBlog, RejectedBlog, LegacyBlog } = require('./models/Blog');
 
@@ -38,24 +33,11 @@ function getModel(status) {
   }
 }
 
-// Helper to move a blog from one collection to another
-async function moveBlog(id, fromStatus, toStatus) {
-  if (fromStatus === toStatus) return getModel(toStatus).findOne({ id });
+const STATUSES = ['published', 'pending', 'draft', 'rejected'];
 
-  const FromModel = getModel(fromStatus);
-  const ToModel = getModel(toStatus);
-
-  const blogData = await FromModel.findOne({ id });
-  if (!blogData) return null;
-
-  // Create in new collection
-  const newBlog = new ToModel(blogData.toObject());
-  newBlog.status = toStatus;
-  await newBlog.save();
-
-  // Remove from old collection
-  await FromModel.deleteOne({ id });
-  return newBlog;
+// Published blogs are public. Anything else is only for its author and admins.
+function canSee(req, blog) {
+  return blog.status === 'published' || req.role === 'admin' || (!!req.email && blog.authorEmail === req.email);
 }
 
 // Global helper to find a blog in ANY collection
@@ -74,9 +56,8 @@ const User = require('./models/User');
 app.get('/api/blogs/author/:email', requireLogin, async (req, res) => {
   try {
     const email = req.params.email;
-    const userEmail = req.headers['x-email'];
 
-    if (req.role !== 'admin' && email !== userEmail) {
+    if (req.role !== 'admin' && email !== req.email) {
       return res.status(403).json({ message: 'Forbidden' });
     }
 
@@ -90,7 +71,7 @@ app.get('/api/blogs/author/:email', requireLogin, async (req, res) => {
 
     res.json(allAuthorBlogs);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -106,7 +87,7 @@ app.get('/api/blogs/random', async (req, res) => {
     const randomBlog = randomBlogs[0];
     res.json(randomBlog);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -141,14 +122,19 @@ app.get('/', (req, res) => {
 //   res.json(readJSON(BLOGS_FILE));
 // });
 
+// Search text is plain text, not a pattern: "c++" must not break the search.
+function escapeRegex(text) {
+  return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 // ✅ Server-Side Filtering & Sorting with Mongoose
 async function getFilteredBlogs(query) {
-  const page = parseInt(query.page) || 1;
-  const limit = parseInt(query.limit) || 5;
+  const page = Math.max(parseInt(query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(query.limit) || 5, 1), 1000);
   const status = query.status || 'published';
-  const author = query.author;
+  const author = escapeRegex(query.author);
   const authorEmail = query.authorEmail;
-  const search = query.search ? query.search.trim() : '';
+  const search = escapeRegex(query.search).trim();
   const category = query.category;
   const sortBy = query.sortBy || 'newest';
 
@@ -196,14 +182,26 @@ async function getFilteredBlogs(query) {
   };
 }
 
-app.get('/blogs', async (req, res) => {
+// Everyone may list published blogs. Other statuses: admins see all, authors only their own.
+async function listBlogs(req, res, query) {
   try {
-    const result = await getFilteredBlogs(req.query);
-    res.json(result);
+    const isPublic = !query.status || query.status === 'published';
+    if (!isPublic && !STATUSES.includes(query.status)) {
+      return res.status(400).json({ message: 'Unknown status' });
+    }
+    if (!isPublic && !req.user) {
+      return res.status(401).json({ message: 'Login required' });
+    }
+    if (!isPublic && req.role !== 'admin') {
+      query = { ...query, authorEmail: req.email };
+    }
+    res.json(await getFilteredBlogs(query));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
-});
+}
+
+app.get('/blogs', optionalLogin, (req, res) => listBlogs(req, res, req.query));
 
 /* ================= ADMIN STATUS ROUTES ================= */
 
@@ -213,7 +211,7 @@ app.get('/api/admin/blogs/pending', requireAdmin, async (req, res) => {
     const result = await getFilteredBlogs(query);
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -223,7 +221,7 @@ app.get('/api/admin/blogs/published', requireAdmin, async (req, res) => {
     const result = await getFilteredBlogs(query);
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -233,40 +231,34 @@ app.get('/api/admin/blogs/drafts', requireAdmin, async (req, res) => {
     const result = await getFilteredBlogs(query);
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
 // ✅ Shortcut for manual verification
-app.get('/status=:statusVal', async (req, res) => {
-  try {
-    const query = { ...req.query, status: req.params.statusVal };
-    const result = await getFilteredBlogs(query);
-    res.json(result);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
+app.get('/status=:statusVal', optionalLogin, (req, res) =>
+  listBlogs(req, res, { ...req.query, status: req.params.statusVal })
+);
 
 // PUBLIC — view single blog
-app.get('/blogs/:id', async (req, res) => {
+app.get('/blogs/:id', optionalLogin, async (req, res) => {
   try {
     const result = await findBlogAnywhere(req.params.id);
 
-    if (!result) {
+    if (!result || !canSee(req, result.blog)) {
       return res.status(404).json({ message: 'Blog not found' });
     }
 
     res.json(result.blog);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
 // USER / ADMIN — add blog
 app.post('/blogs', requireLogin, async (req, res) => {
   try {
-    if (!req.body.title) {
+    if (!req.body?.title) {
       return res.status(400).json({ message: 'Title is required' });
     }
 
@@ -281,12 +273,16 @@ app.post('/blogs', requireLogin, async (req, res) => {
       status = req.body.status || 'published';
     }
 
+    if (!STATUSES.includes(status)) {
+      return res.status(400).json({ message: 'Unknown status' });
+    }
+
     const Model = getModel(status);
     const blog = new Model({
       id: Date.now(),
       title: req.body.title,
-      author: req.body.author || 'Anonymous',
-      authorEmail: req.body.authorEmail || '',
+      author: req.user.name,
+      authorEmail: req.email,
       category: req.body.category || 'General',
       content: req.body.content || '',
       image: req.body.image || '',
@@ -297,7 +293,7 @@ app.post('/blogs', requireLogin, async (req, res) => {
     await blog.save();
     res.status(201).json(blog);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -305,7 +301,7 @@ app.post('/blogs', requireLogin, async (req, res) => {
 app.put('/blogs/:id', requireLogin, async (req, res) => {
   try {
     const id = req.params.id;
-    const userEmail = req.headers['x-email'];
+    const userEmail = req.email;
     const userRole = req.role;
 
     // Search anywhere to find the current blog
@@ -315,6 +311,7 @@ app.put('/blogs/:id', requireLogin, async (req, res) => {
     }
 
     const { blog, model: CurrentModel } = searchResult;
+    const body = req.body || {};
 
     // Admin can edit anything, Author can edit their own
     if (userRole !== 'admin' && blog.authorEmail !== userEmail) {
@@ -322,39 +319,37 @@ app.put('/blogs/:id', requireLogin, async (req, res) => {
     }
 
     // Determine target status
-    let requestedStatus = req.body.status || blog.status;
+    let requestedStatus = body.status || blog.status;
     let targetStatus = requestedStatus;
 
     if (userRole !== 'admin') {
       targetStatus = (requestedStatus === 'draft') ? 'draft' : 'pending';
+    } else if (!STATUSES.includes(targetStatus)) {
+      return res.status(400).json({ message: 'Unknown status' });
     }
 
-    // Store old status to check if move is needed
-    const oldStatus = searchResult.blog.status;
+    // Only these fields can be changed. Likes, dates and owner are never taken from the request.
+    const editable = ['title', 'category', 'content', 'image'];
+    if (userRole === 'admin') editable.push('author', 'adminComment');
+    const changes = {};
+    for (const field of editable) {
+      if (body[field] !== undefined) changes[field] = body[field];
+    }
 
-    // Update fields (excluding system fields)
-    const { status: _s, id: _i, authorEmail: _ae, ...otherFields } = req.body;
-    
-    if (targetStatus !== oldStatus) {
-      // Need to MOVE between collections
-      const movedBlog = await moveBlog(id, oldStatus, targetStatus);
-      if (!movedBlog) {
-        return res.status(404).json({ message: 'Error moving blog document' });
-      }
-      // Apply updates to the moved document
-      Object.assign(movedBlog, otherFields);
-      movedBlog.status = targetStatus;
+    if (targetStatus !== blog.status) {
+      // Need to MOVE between collections: save the new copy first, then remove the old one
+      const movedBlog = new (getModel(targetStatus))({ ...blog.toObject(), ...changes, status: targetStatus });
       await movedBlog.save();
+      await CurrentModel.deleteOne({ id });
       return res.json({ message: 'Blog updated and moved successfully', blog: movedBlog });
     } else {
       // Same collection, just update and save
-      Object.assign(blog, otherFields);
-      blog.status = targetStatus;
+      Object.assign(blog, changes);
       await blog.save();
       return res.json({ message: 'Blog updated successfully', blog });
     }
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -362,7 +357,7 @@ app.put('/blogs/:id', requireLogin, async (req, res) => {
 app.delete('/blogs/:id', requireLogin, async (req, res) => {
   try {
     const id = req.params.id;
-    const userEmail = req.headers['x-email'];
+    const userEmail = req.email;
     const userRole = req.role;
 
     const searchResult = await findBlogAnywhere(id);
@@ -380,7 +375,7 @@ app.delete('/blogs/:id', requireLogin, async (req, res) => {
     await CurrentModel.deleteOne({ id });
     res.json({ message: 'Blog deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -391,14 +386,10 @@ app.delete('/blogs/:id', requireLogin, async (req, res) => {
 app.post('/blogs/:id/like', requireLogin, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const userEmail = req.headers['x-email'];
-
-    if (!userEmail) {
-      return res.status(400).json({ message: 'User email required' });
-    }
+    const userEmail = req.email;
 
     const result = await findBlogAnywhere(id);
-    if (!result) {
+    if (!result || !canSee(req, result.blog)) {
       return res.status(404).json({ message: 'Blog not found' });
     }
 
@@ -419,7 +410,7 @@ app.post('/blogs/:id/like', requireLogin, async (req, res) => {
     await blog.save();
     res.json({ likes: blog.likes, isLiked: index === -1 });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -429,15 +420,20 @@ app.get('/comments/:blogId', async (req, res) => {
     const comments = await Comment.find({ blogId: req.params.blogId });
     res.json(comments);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
 // USER / ADMIN — add comment
 app.post('/comments', requireLogin, async (req, res) => {
   try {
-    if (!req.body.blogId || !req.body.text) {
+    if (!req.body?.blogId || !req.body.text) {
       return res.status(400).json({ message: 'Blog ID and text required' });
+    }
+
+    const result = await findBlogAnywhere(Number(req.body.blogId));
+    if (!result || !canSee(req, result.blog)) {
+      return res.status(404).json({ message: 'Blog not found' });
     }
 
     const comment = new Comment({
@@ -445,14 +441,14 @@ app.post('/comments', requireLogin, async (req, res) => {
       blogId: req.body.blogId,
       text: req.body.text,
       role: req.role,
-      username: req.headers['x-username'] || 'Anonymous',
+      username: req.user.name,
       createdAt: new Date().toISOString()
     });
 
     await comment.save();
     res.status(201).json(comment);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -576,7 +572,7 @@ app.get('/api/analytics/stats', requireAdmin, async (req, res) => {
       activityData
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -587,18 +583,24 @@ const errorHandler = require("./middleware/errorhandler");
 // routes ABOVE this
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
-  console.log(`📊 Analytics & Like features ready!`);
-});
+async function start() {
+  if (!process.env.MONGODB_URI) {
+    throw new Error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
+  }
+  await mongoose.connect(process.env.MONGODB_URI);
+  console.log('✅ Connected to MongoDB');
+  app.listen(PORT, () => {
+    console.log(`✅ Server running on http://localhost:${PORT}`);
+    console.log(`📊 Analytics & Like features ready!`);
+  });
+}
 
+// `node server.js` starts the server; the tests only import the app.
+if (require.main === module) {
+  start().catch(err => {
+    console.error('❌ Could not start:', err.message);
+    process.exit(1);
+  });
+}
 
-
-const asyncHandler = require("./middleware/asyncHandler");
-
-// exports.getBlogs = asyncHandler(async (req, res) => {
-//   res.json({ success: true, blogs });
-// });
-
-
-
+module.exports = app;

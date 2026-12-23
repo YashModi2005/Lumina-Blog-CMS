@@ -36,7 +36,7 @@
 
 
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 
 @Injectable({
   providedIn: 'root'
@@ -87,8 +87,7 @@ export class BlogService {
   add(blog: any) {
     return this.http.post(
       `${this.API_URL}/blogs`,
-      blog,
-      { headers: this.getRoleHeader() }
+      blog
     );
   }
 
@@ -96,8 +95,7 @@ export class BlogService {
   approve(id: number) {
     return this.http.put(
       `${this.API_URL}/blogs/${id}`,
-      { status: 'published' },
-      { headers: this.getRoleHeader() }
+      { status: 'published' }
     );
   }
 
@@ -105,8 +103,7 @@ export class BlogService {
   reject(id: number, comment: string) {
     return this.http.put(
       `${this.API_URL}/blogs/${id}`,
-      { status: 'rejected', adminComment: comment },
-      { headers: this.getRoleHeader() }
+      { status: 'rejected', adminComment: comment }
     );
   }
 
@@ -114,16 +111,14 @@ export class BlogService {
   update(id: number, blog: any) {
     return this.http.put(
       `${this.API_URL}/blogs/${id}`,
-      blog,
-      { headers: this.getRoleHeader() }
+      blog
     );
   }
 
   // delete blog (ADMIN)
   delete(id: number) {
     return this.http.delete(
-      `${this.API_URL}/blogs/${id}`,
-      { headers: this.getRoleHeader() }
+      `${this.API_URL}/blogs/${id}`
     );
   }
 
@@ -131,8 +126,7 @@ export class BlogService {
   like(id: number) {
     return this.http.post(
       `${this.API_URL}/blogs/${id}/like`,
-      {},
-      { headers: this.getRoleHeader() }
+      {}
     );
   }
 
@@ -140,8 +134,7 @@ export class BlogService {
 
   getAnalytics() {
     return this.http.get<any>(
-      `${this.API_URL}/api/analytics/stats`,
-      { headers: this.getRoleHeader() }
+      `${this.API_URL}/api/analytics/stats`
     );
   }
 
@@ -153,7 +146,7 @@ export class BlogService {
       page: number;
       limit: number;
       data: any[];
-    }>(`${this.API_URL}/api/admin/blogs/${status}?page=${page}&limit=${limit}`, { headers: this.getRoleHeader() });
+    }>(`${this.API_URL}/api/admin/blogs/${status}?page=${page}&limit=${limit}`);
   }
 
   getPendingBlogs(page: number = 1, limit: number = 100) {
@@ -171,17 +164,7 @@ export class BlogService {
   // get blogs by author email
   getByAuthor(email: string) {
     return this.http.get<any[]>(
-      `${this.API_URL}/api/blogs/author/${encodeURIComponent(email)}`,
-      { headers: this.getRoleHeader() }
+      `${this.API_URL}/api/blogs/author/${encodeURIComponent(email)}`
     );
-  }
-
-  /* ================= HELPER ================= */
-
-  private getRoleHeader(): HttpHeaders {
-    return new HttpHeaders({
-      'x-role': sessionStorage.getItem('role') || '',
-      'x-email': sessionStorage.getItem('email') || ''
-    });
   }
 }

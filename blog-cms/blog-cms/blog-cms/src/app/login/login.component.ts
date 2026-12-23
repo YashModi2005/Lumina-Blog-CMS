@@ -87,7 +87,7 @@ export class LoginComponent {
   //   }
 
   login() {
-    this.http.post<{ role: string; name: string; email: string; id?: number; createdAt?: string }>(
+    this.http.post<{ token: string; role: string; name: string; email: string; id?: number; createdAt?: string }>(
       'http://localhost:3000/api/login',
       {
         email: this.email,
@@ -99,6 +99,7 @@ export class LoginComponent {
         sessionStorage.setItem('loggedIn', 'true');
         // Let AuthService handle the rest of session storage
         this.authService.setUser({
+          token: res.token,
           name: res.name,
           email: res.email,
           role: res.role as 'admin' | 'user' | 'guest',

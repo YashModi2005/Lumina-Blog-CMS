@@ -110,7 +110,7 @@ export class BlogViewComponent implements OnInit {
       next: (data) => {
         this.comments = data.map(c => ({
           ...c,
-          role: c.username.toLowerCase().includes('admin') ? 'admin' : 'user' // Basic heuristic if role not backend-driven
+          role: c.role === 'admin' ? 'admin' : 'user'
         }));
         this.cdr.detectChanges();
       },
@@ -133,7 +133,7 @@ export class BlogViewComponent implements OnInit {
           // Add manually with local role check for immediate feedback
           const newComment = {
             ...comment,
-            role: comment.username.toLowerCase().includes('admin') ? 'admin' : 'user'
+            role: comment.role === 'admin' ? 'admin' : 'user'
           };
           this.comments.push(newComment);
           this.commentText = '';

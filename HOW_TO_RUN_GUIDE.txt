@@ -1,0 +1,91 @@
+================================================================================
+🌟 LUMINA BLOG CMS - COMPLETE SETUP GUIDE (FOR BEGINNERS) 🌟
+================================================================================
+
+This guide will help you set up and run the project from scratch, even if you 
+have just reset your laptop or are setting it up on a new computer.
+
+Follow these steps exactly in order:
+
+--------------------------------------------------------------------------------
+STEP 1: INSTALL REQUIRED SOFTWARE
+--------------------------------------------------------------------------------
+You need 3 main things installed on your computer:
+
+1. NODE.JS (The engine that runs the code)
+   - Download "LTS Version" from: https://nodejs.org/
+   - Install it just like any other software (Next -> Next -> Finish).
+
+2. MONGODB COMMUNITY SERVER (The database where blogs are stored)
+   - Download from: https://www.mongodb.com/try/download/community
+   - IMPORTANT: During installation, make sure "Install MongoDB as a Service" 
+     is checked. This ensures the database starts automatically.
+   - Also install "MongoDB Compass" (it will ask you during setup) so you can 
+     see your data visually.
+
+3. VISUAL STUDIO CODE (The best editor to open the code)
+   - Download from: https://code.visualstudio.com/
+
+--------------------------------------------------------------------------------
+STEP 2: DOWNLOAD THE CODE
+--------------------------------------------------------------------------------
+1. Go to your GitHub link: https://github.com/YashModi2005/Lumina-Blog-CMS
+2. Click the green "Code" button and select "Download ZIP".
+3. Extract the ZIP file to a folder you can easily find (e.g., Desktop or D: Drive).
+
+--------------------------------------------------------------------------------
+STEP 3: RUN THE BACKEND (The Brain)
+--------------------------------------------------------------------------------
+1. Open Visual Studio Code.
+2. Go to File -> Open Folder... and select the extracted project folder.
+3. Open a "Terminal" in VS Code (Go to Terminal -> New Terminal).
+4. Type this command to go into the backend folder:
+   cd blog-cms-backend/blog-cms-backend/blog-cms-backend
+5. Install necessary files by typing:
+   npm install
+6. Copy the settings file (Windows):
+   copy .env.example .env
+   Open .env and fill in MONGODB_URI and JWT_SECRET. The file explains how.
+   (Skip the copy if you already have a .env file. Just add JWT_SECRET to it.)
+7. Create your admin account (use your own email and password):
+   node create-admin.js you@example.com "your-password" "Your Name"
+8. Start the backend server by typing:
+   node server.js
+9. You should see "Connected to MongoDB" and "Server running on 
+   http://localhost:3000".
+   (Keep this terminal open! Do not close it.)
+
+--------------------------------------------------------------------------------
+STEP 4: RUN THE FRONTEND (The Website)
+--------------------------------------------------------------------------------
+1. Open a SECOND Terminal (Click the "+" icon in the VS Code terminal area).
+2. Type this command to go into the frontend folder:
+   cd blog-cms/blog-cms/blog-cms
+3. Install necessary files by typing:
+   npm install
+4. Start the website by typing:
+   npm start
+5. Wait for it to finish. It will say "Compiled successfully".
+
+--------------------------------------------------------------------------------
+STEP 5: ACCESS THE WEBSITE
+--------------------------------------------------------------------------------
+1. Open your web browser (Chrome, Edge, etc.).
+2. Type this in the address bar: http://localhost:4200
+3. The Lumina Blog CMS should now be running!
+
+--------------------------------------------------------------------------------
+🔑 LOGIN CREDENTIALS
+--------------------------------------------------------------------------------
+- Admin: the email and password you chose in STEP 3, line 7.
+- Author: click "Register" on the website to make an account.
+
+--------------------------------------------------------------------------------
+💡 TROUBLESHOOTING (If it doesn't work)
+--------------------------------------------------------------------------------
+- "npm command not found": Restart your laptop after installing Node.js.
+- "Database connection failed": Make sure MongoDB is installed and running.
+- "Port 3000 already in use": Close any other terminals or restart VS Code.
+
+Happy Coding! 🚀
+================================================================================

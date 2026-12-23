@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Comment } from '../models/comment.model';
 
 @Injectable({
@@ -16,15 +16,9 @@ export class CommentService {
   }
 
   addComment(blogId: number, text: string) {
-    const headers = new HttpHeaders({
-      'x-role': sessionStorage.getItem('role') || '',
-      'x-username': sessionStorage.getItem('name') || 'Anonymous'
-    });
-
     return this.http.post<Comment>(
       `${this.API_URL}/comments`,
-      { blogId, text },
-      { headers }
+      { blogId, text }
     );
   }
 }

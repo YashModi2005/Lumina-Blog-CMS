@@ -1,46 +1,18 @@
-// import { ComponentFixture, TestBed } from '@angular/core/testing';
-
-// import { BlogAdd } from './blog-add';
-
-// describe('BlogAdd', () => {
-//   let component: BlogAdd;
-//   let fixture: ComponentFixture<BlogAdd>;
-
-//   beforeEach(async () => {
-//     await TestBed.configureTestingModule({
-//       imports: [BlogAdd]
-//     })
-//     .compileComponents();
-
-//     fixture = TestBed.createComponent(BlogAdd);
-//     component = fixture.componentInstance;
-//     await fixture.whenStable();
-//   });
-
-//   it('should create', () => {
-//     expect(component).toBeTruthy();
-//   });
-// });
-
-
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BlogAddComponent } from './blog-add';
 
 describe('BlogAddComponent', () => {
-  let component: BlogAddComponent;
-  let fixture: ComponentFixture<BlogAddComponent>;
-
-  beforeEach(async () => {
+  it('should create', async () => {
     await TestBed.configureTestingModule({
-      imports: [BlogAddComponent]
+      imports: [BlogAddComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(BlogAddComponent);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(BlogAddComponent);
     fixture.detectChanges();
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 });

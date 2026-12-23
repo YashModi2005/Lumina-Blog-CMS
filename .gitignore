@@ -5,6 +5,7 @@
 
 # Environment
 .env
+users.json
 
 # Large Files
 *.zip

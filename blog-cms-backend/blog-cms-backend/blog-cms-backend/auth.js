@@ -1,79 +1,11 @@
-// const express = require('express');
-// const fs = require('fs');
-// const path = require('path');
-// const router = express.Router();
-
-// const USERS_FILE = path.join(__dirname, 'users.json');
-
-// function readUsers() {
-//   if (!fs.existsSync(USERS_FILE)) {
-//     fs.writeFileSync(USERS_FILE, JSON.stringify([]));
-//   }
-//   return JSON.parse(fs.readFileSync(USERS_FILE));
-// }
-
-// function writeUsers(users) {
-//   fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
-// }
-
-// router.get('/users', (req, res) => {
-//   res.json(readUsers());
-// });
-
-
-// /* ===== REGISTER ===== */
-// router.post('/register', (req, res) => {
-//       console.log('LOGIN BODY:', req.body); // 👈 ADD THIS
-
-//   const users = readUsers();
-//   const { name, email, password } = req.body;
-
-//   if (!email || !password) {
-//     return res.status(400).json({ message: 'Email & password required' });
-//   }
-
-//   if (users.find(u => u.email === email)) {
-//     return res.status(409).json({ message: 'User already exists' });
-//   }
-
-//   const newUser = {
-//     id: Date.now(),
-//     name,
-//     email,
-//     password,
-//     role: 'user'
-//   };
-
-//   users.push(newUser);
-//   writeUsers(users);
-
-//   res.status(201).json({ message: 'Registered successfully' });
-// });
-
-// /* ===== LOGIN ===== */
-// router.post('/login', (req, res) => {
-//   const users = readUsers();
-//   const { email, password } = req.body;
-
-//   const user = users.find(
-//     u => u.email === email && u.password === password
-//   );
-
-//   if (!user) {
-//     return res.status(401).json({ message: 'Invalid credentials' });
-//   }
-
-// res.json({
-//   role: user.role,
-//   name: user.name
-// });
-// });
-
-// module.exports = router;
 const bcrypt = require('bcrypt');
 const express = require('express');
 const router = express.Router();
 const User = require('./models/User');
+const { createToken, requireLogin, requireAdmin } = require('./rolegaurd');
+const { sendError, numericId } = require('./middleware/errors');
+
+router.param('id', numericId);
 
 // Validations
 const {
@@ -81,13 +13,30 @@ const {
   validateLogin
 } = require('./middleware/validators/authValidator');
 
-/* ===== GET USERS (OPTIONAL / DEBUG) ===== */
-router.get('/users', async (req, res) => {
+/* ===== GET USERS (ADMIN) ===== */
+router.get('/users', requireAdmin, async (req, res) => {
   try {
     const users = await User.find({});
     res.json(users);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
+  }
+});
+
+/* ===== GET ONE USER (YOURSELF, OR ANYONE IF ADMIN) ===== */
+router.get('/users/:id', requireLogin, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (req.role !== 'admin' && id !== req.userId) {
+      return res.status(403).json({ message: 'Forbidden: You can only view your own profile' });
+    }
+    const user = await User.findOne({ id });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    res.json(user);
+  } catch (err) {
+    sendError(res, err);
   }
 });
 
@@ -115,7 +64,7 @@ router.post('/register', validateRegister, async (req, res) => {
     await newUser.save();
     res.status(201).json({ message: 'Registered successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
@@ -123,13 +72,14 @@ router.post('/register', validateRegister, async (req, res) => {
 router.post('/login', validateLogin, async (req, res) => {
   try {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select('+password');
 
     if (!user || !bcrypt.compareSync(password, user.password)) {
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     res.json({
+      token: createToken(user),
       role: user.role,
       name: user.name,
       email: user.email,
@@ -137,14 +87,12 @@ router.post('/login', validateLogin, async (req, res) => {
       createdAt: user.createdAt || user.id
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    sendError(res, err);
   }
 });
 
 /* ===== UPDATE USER PROFILE ===== */
-const { requireLogin: authReq } = require('./rolegaurd');
-
-router.put('/users/:id', authReq, async (req, res) => {
+router.put('/users/:id', requireLogin, async (req, res) => {
   try {
     const targetUserId = Number(req.params.id);
     
@@ -173,8 +121,7 @@ router.put('/users/:id', authReq, async (req, res) => {
       user: { name: user.name, bio: user.bio, id: user.id } 
     });
   } catch (err) {
-    console.error('[AUTH] Update Error:', err.message);
-    res.status(500).json({ message: 'Server error during update: ' + err.message });
+    sendError(res, err);
   }
 });
 
