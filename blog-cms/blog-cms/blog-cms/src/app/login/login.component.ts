@@ -41,14 +41,15 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { DemoLogin, DemoService } from '../services/demo.service';
 import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrls: ['./login.css']
 })
@@ -58,6 +59,7 @@ export class LoginComponent {
   password = '';
 
   constructor(
+    protected demo: DemoService,
     private http: HttpClient,
     private router: Router,
     private authService: AuthService
@@ -86,6 +88,12 @@ export class LoginComponent {
   //       }
   //     });
   //   }
+
+  useDemo(login: DemoLogin) {
+    this.email = login.email;
+    this.password = login.password;
+    this.login();
+  }
 
   login() {
     this.http.post<{ token: string; role: string; name: string; email: string; id?: number; createdAt?: string }>(

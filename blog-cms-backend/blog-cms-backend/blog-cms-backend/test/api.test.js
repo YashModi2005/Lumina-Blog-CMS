@@ -2,7 +2,7 @@
 // Default: mongodb://127.0.0.1:27017/lumina_test (change with MONGODB_URI_TEST)
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 

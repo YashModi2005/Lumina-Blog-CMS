@@ -39,3 +39,9 @@
 <div class="content-wrapper">
   <router-outlet></router-outlet>
 </div>
+
+@if (demo.logins().length) {
+<footer class="demo-notice">
+  Demo site: everything you add is deleted regularly. Please don't use your real email or password.
+</footer>
+}

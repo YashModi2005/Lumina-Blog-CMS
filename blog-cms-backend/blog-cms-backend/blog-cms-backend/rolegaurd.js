@@ -2,12 +2,21 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('./models/User');
 
-// The secret signs login tokens. Without one in .env, a random secret is used:
-// safe, but everyone has to log in again after each server restart.
-if (!process.env.JWT_SECRET) {
+// The secret signs login tokens.
+function findSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+
+  // Vercel runs several copies of this program, and all of them need the same secret. The
+  // database address there holds a long random password, so a secret can be made from it.
+  if (process.env.VERCEL && process.env.MONGODB_URI) {
+    return crypto.createHash('sha256').update(`lumina-login:${process.env.MONGODB_URI}`).digest('hex');
+  }
+
+  // Safe, but everyone has to log in again after each server restart.
   console.warn('⚠️  JWT_SECRET is not set in .env: logins will not survive a server restart.');
+  return crypto.randomBytes(32).toString('hex');
 }
-const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
+const JWT_SECRET = findSecret();
 
 function createToken(user) {
   return jwt.sign({ id: user.id }, JWT_SECRET, { algorithm: 'HS256', expiresIn: '1d' });

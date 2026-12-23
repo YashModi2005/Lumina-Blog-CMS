@@ -1,4 +1,4 @@
-# Render Blueprint: one free web service that runs the backend and the website together.
+# Render Blueprint: one free web service that runs the backend, the website and a demo database.
 # See "Put it online" in README.md.
 services:
   - type: web
@@ -6,10 +6,7 @@ services:
     runtime: node
     plan: free
     region: singapore # closest to India
-    buildCommand: >-
-      npm ci --include=dev --prefix blog-cms/blog-cms/blog-cms &&
-      npm run build --prefix blog-cms/blog-cms/blog-cms &&
-      npm ci --omit=dev --prefix blog-cms-backend/blog-cms-backend/blog-cms-backend
+    buildCommand: bash render-build.sh
     startCommand: node blog-cms-backend/blog-cms-backend/blog-cms-backend/server.js
     healthCheckPath: /healthz
     envVars:
@@ -19,5 +16,7 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
-      - key: MONGODB_URI # Render asks for this once: your MongoDB Atlas address
-        sync: false
+      # Demo mode: sample data and public demo logins. Everything resets at each restart.
+      # For a real blog, set DEMO_MODE to "false" and add MONGODB_URI in the Render dashboard.
+      - key: DEMO_MODE
+        value: "true"

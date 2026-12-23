@@ -6,6 +6,8 @@
 # Environment
 .env
 users.json
+.demo-db/
+.vercel
 
 # Large Files
 *.zip

@@ -124,3 +124,48 @@ button:active {
   color: var(--secondary-color);
   text-decoration: underline;
 }
+
+/* Demo logins (public demo site only) */
+.demo-logins {
+  margin-bottom: 28px;
+  padding: 16px;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 16px;
+  color: #312e81;
+  font-size: 0.9rem;
+}
+
+.demo-login {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.demo-login span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.demo-use {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 32px 20px;
+  }
+
+  .demo-logins {
+    padding: 14px 12px;
+    font-size: 0.8rem;
+  }
+}

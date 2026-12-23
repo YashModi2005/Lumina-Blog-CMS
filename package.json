@@ -1,0 +1,8 @@
+{
+  "name": "lumina-blog-cms",
+  "private": true,
+  "description": "Only sets the Node.js version for Vercel. The project itself is in blog-cms (website) and blog-cms-backend (server).",
+  "engines": {
+    "node": "22.x"
+  }
+}

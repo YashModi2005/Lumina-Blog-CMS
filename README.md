@@ -68,6 +68,7 @@ Go to http://localhost:4200 and log in with a demo account from the table above.
 | :--- | :--- | :--- |
 | `MONGODB_URI` | Yes | Database address. The example value works with a local MongoDB. |
 | `JWT_SECRET` | Recommended | Signs the logins. Without it, everyone must log in again after each server restart. `.env.example` shows how to make one. |
+| `DEMO_MODE` | No | `true` runs the public demo, which deletes visitors' data once a day. Leave it out on your own computer. |
 | `PORT` | No | Backend port. The website expects `3000`. |
 | `CORS_ORIGIN` | No | Other websites that may call the backend. Default: `http://localhost:4200`. |
 
@@ -99,22 +100,24 @@ These use simple word and length rules in the browser. They do not call an AI mo
 
 ## 🌍 Put it online (free)
 
-One [Render](https://render.com) service runs the backend and the website together, with a [MongoDB Atlas](https://www.mongodb.com/atlas) database. The settings are already in [`render.yaml`](render.yaml).
+Online, the site runs in **demo mode**: sample data, and the demo logins shown on the login page.
 
-1. **Atlas:** create a free cluster and a database user. Under **Network Access**, allow `0.0.0.0/0` (Render's free plan has no fixed address, so use a long random database password).
-2. **Atlas:** copy the connection address (**Connect → Drivers**), put in the password, and add the database name `lumina` before the `?`:
-   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/lumina?retryWrites=true&w=majority`
-3. **Render:** choose **New → Blueprint**, pick this repository and paste that address as `MONGODB_URI`. `JWT_SECRET` is created for you.
-4. **Create your admin** from your own computer, in the backend folder (Windows Command Prompt):
-   ```bat
-   set "MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/lumina?retryWrites=true&w=majority"
-   node create-admin.js you@example.com "a-long-password" "Your Name"
-   ```
+### Vercel
+1. On [vercel.com](https://vercel.com), sign in with GitHub, choose **Add New → Project** and import this repository. Leave all settings as they are ([`vercel.json`](vercel.json) has them) and click **Deploy**.
+2. In the project, open **Storage** and create a **MongoDB Atlas** database: cluster **Free**, region **Mumbai**, plan **Free**. You do not need a MongoDB account. Connect it to this project, which adds `MONGODB_URI` for you.
+3. Open **Deployments**, and in the **⋯** menu of the newest one choose **Redeploy**. The first visit creates the sample data.
 
-Good to know:
-- The free Render plan sleeps when nobody visits for 15 minutes. The next visit then takes about a minute.
-- The demo logins do not exist online, because their passwords are public.
+### Render (without any outside database)
+On [render.com](https://render.com), choose **New → Blueprint** and pick this repository ([`render.yaml`](render.yaml)). The free plan sleeps after 15 minutes without visitors.
+
+### About demo mode
+- Everything visitors add is deleted once a day.
+- The admin login is public, so visitors' email addresses are hidden from it.
+- It only uses a database called `lumina_demo`. Other databases at the same address are never touched.
 - Every push to `main` updates the live site.
+
+### A real blog that keeps its data
+Set `DEMO_MODE` to `false` in Vercel or Render, make sure `MONGODB_URI` is set, and redeploy. Then create your own admin with `npm run create-admin` (see below), using the same `MONGODB_URI`.
 
 ---
 
@@ -147,7 +150,7 @@ Log in first, then send the token as `Authorization: Bearer <token>`.
 | GET | `/api/analytics/stats` | Admin | Dashboard numbers |
 
 ### Tests
-- Backend: `npm test`. Needs MongoDB. It uses, and empties, a separate database called `lumina_test`.
+- Backend: `npm test`. Needs MongoDB. It empties the databases `lumina_test`, `lumina_demo` and `a_real_blog` (a test name), and touches nothing else.
 - Frontend: `npx ng test --watch=false`
 
 ### Folders

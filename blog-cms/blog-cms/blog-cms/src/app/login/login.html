@@ -3,6 +3,18 @@
     <h2>Welcome Back</h2>
     <p class="subtitle">Enter your credentials to access the cosmos</p>
 
+    @if (demo.logins().length) {
+    <div class="demo-logins">
+      <strong>Try the demo</strong>
+      @for (l of demo.logins(); track l.email) {
+      <div class="demo-login">
+        <span><b>{{ l.role }}</b><br>{{ l.email }}<br>{{ l.password }}</span>
+        <button type="button" class="demo-use" (click)="useDemo(l)">Log in</button>
+      </div>
+      }
+    </div>
+    }
+
     <form (ngSubmit)="login()">
       <div class="form-group">
         <label>Email Address</label>
@@ -21,4 +33,4 @@
       Don't have an account? <a routerLink="/register">Create one</a>
     </div>
   </div>
-</div>
+</div>

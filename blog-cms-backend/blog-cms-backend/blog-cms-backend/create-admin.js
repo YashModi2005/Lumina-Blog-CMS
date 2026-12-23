@@ -1,7 +1,7 @@
 // Create an admin, or make an existing user an admin and set a new password.
 // Usage: node create-admin.js you@example.com "your-password" "Your Name"
 require('dotenv').config({ quiet: true });
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const User = require('./models/User');
 

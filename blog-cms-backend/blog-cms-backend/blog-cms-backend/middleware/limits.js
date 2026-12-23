@@ -1,10 +1,13 @@
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
-// Render puts Cloudflare in front of the app, and Cloudflare sets this header to the real visitor.
-// Anywhere else a visitor could fake the header, so it is only used on Render.
+// The hosting service puts the visitor's real address in a header. Anywhere else a visitor
+// could fake these headers, so each one is only used on its own service.
 function visitorIp(req) {
-  const ip = (process.env.RENDER && req.headers['cf-connecting-ip']) || req.ip;
-  return ipKeyGenerator(ip);
+  const ip =
+    (process.env.VERCEL && req.headers['x-real-ip']) ||
+    (process.env.RENDER && req.headers['cf-connecting-ip']) ||
+    req.ip;
+  return ip ? ipKeyGenerator(ip) : 'unknown';
 }
 
 function limit({ minutes, max, message, ...options }) {

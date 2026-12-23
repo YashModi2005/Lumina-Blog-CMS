@@ -67,6 +67,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from './services/auth.service';
 import { BlogService } from './services/blog.service';
+import { DemoService } from './services/demo.service';
 
 @Component({
   selector: 'app-root',
@@ -82,6 +83,7 @@ export class AppComponent implements OnInit {
   private pollingInterval: any;
 
   constructor(
+    protected demo: DemoService,
     private router: Router,
     private authService: AuthService,
     private blogService: BlogService

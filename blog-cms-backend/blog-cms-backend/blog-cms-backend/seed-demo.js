@@ -3,16 +3,17 @@
 // Nothing is deleted. The passwords are public (they are in the README), so this only
 // runs on a database on your own computer.
 require('dotenv').config({ quiet: true });
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const User = require('./models/User');
 const Comment = require('./models/Comment');
 const { PublishedBlog, PendingBlog, DraftBlog, RejectedBlog, LegacyBlog } = require('./models/Blog');
 
+// The website reads the joining date from the id (a time in milliseconds): 1 January 2026.
 const USERS = [
-  { id: 101, name: 'Demo Admin', email: 'admin@lumina.test', password: 'Admin@123', role: 'admin' },
-  { id: 102, name: 'Asha Patel', email: 'asha@lumina.test', password: 'Author@123', role: 'user' },
-  { id: 103, name: 'Ravi Kumar', email: 'ravi@lumina.test', password: 'Author@123', role: 'user' }
+  { id: 1767250000101, name: 'Demo Admin', email: 'admin@lumina.test', password: 'Admin@123', role: 'admin' },
+  { id: 1767250000102, name: 'Asha Patel', email: 'asha@lumina.test', password: 'Author@123', role: 'user' },
+  { id: 1767250000103, name: 'Ravi Kumar', email: 'ravi@lumina.test', password: 'Author@123', role: 'user' }
 ];
 const [, ASHA, RAVI] = USERS;
 
@@ -42,17 +43,7 @@ const POSTS = [
 
 const COLLECTIONS = { published: PublishedBlog, pending: PendingBlog, draft: DraftBlog, rejected: RejectedBlog };
 
-async function main() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    throw new Error('MONGODB_URI is not set. Copy .env.example to .env first.');
-  }
-  if (!/^mongodb:\/\/([^@/]*@)?(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(uri)) {
-    throw new Error('Demo accounts have public passwords, so they are only created on a local MongoDB (localhost).');
-  }
-
-  await mongoose.connect(uri);
-
+async function seedDemo() {
   for (const { password, ...user } of USERS) {
     const existing = await User.findOne({ email: user.email });
     const account = existing || new User(user);
@@ -74,15 +65,35 @@ async function main() {
     await Comment.create({ id: 5001, blogId: 1001, text: 'Very useful, thank you!', role: 'user', username: RAVI.name });
   }
 
+  return added;
+}
+
+async function main() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    throw new Error('MONGODB_URI is not set. Copy .env.example to .env first.');
+  }
+  if (!/^mongodb:\/\/([^@/]*@)?(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(uri)) {
+    throw new Error('Demo accounts have public passwords, so they are only created on a local MongoDB (localhost).');
+  }
+
+  await mongoose.connect(uri);
+  const added = await seedDemo();
+
   console.log(`✅ Demo data ready (${added} new posts).\n\n   Role    Email               Password`);
   for (const u of USERS) {
     console.log(`   ${(u.role === 'admin' ? 'Admin' : 'Author').padEnd(7)} ${u.email.padEnd(19)} ${u.password}`);
   }
 }
 
-main()
-  .catch(err => {
-    console.error('❌', err.message);
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+// `npm run seed` runs main(). Demo mode (demo.js) only uses seedDemo().
+if (require.main === module) {
+  main()
+    .catch(err => {
+      console.error('❌', err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());
+}
+
+module.exports = { seedDemo, USERS };

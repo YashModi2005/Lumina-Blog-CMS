@@ -1,10 +1,11 @@
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const express = require('express');
 const router = express.Router();
 const User = require('./models/User');
 const { createToken, requireLogin, requireAdmin } = require('./rolegaurd');
 const { sendError, numericId } = require('./middleware/errors');
 const { loginLimit, registerLimit } = require('./middleware/limits');
+const { hideVisitorEmail } = require('./demo');
 
 router.param('id', numericId);
 
@@ -18,7 +19,7 @@ const {
 router.get('/users', requireAdmin, async (req, res) => {
   try {
     const users = await User.find({});
-    res.json(users);
+    res.json(users.map(hideVisitorEmail));
   } catch (err) {
     sendError(res, err);
   }
@@ -35,7 +36,7 @@ router.get('/users/:id', requireLogin, async (req, res) => {
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
-    res.json(user);
+    res.json(id === req.userId ? user : hideVisitorEmail(user));
   } catch (err) {
     sendError(res, err);
   }

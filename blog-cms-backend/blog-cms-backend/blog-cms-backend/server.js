@@ -8,6 +8,7 @@ const { optionalLogin, requireLogin, requireAdmin } = require('./rolegaurd');
 const { sendError, numericId } = require('./middleware/errors');
 const { writeLimit } = require('./middleware/limits');
 const website = require('./website');
+const { demoMode, demoLogins, connectDemo, keepDemoFresh } = require('./demo');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -59,7 +60,7 @@ function canSee(req, blog) {
 // Likes keep their number, and the website can still see if you liked a post.
 function hideEmails(req, blog) {
   const data = blog.toObject();
-  if (req.role === 'admin') return data;
+  if (req.role === 'admin' && !demoMode) return data; // the demo admin login is public
   data.likes = (data.likes || []).map(email => (email === req.email ? email : 'someone'));
   if (data.authorEmail !== req.email) delete data.authorEmail;
   return data;
@@ -118,6 +119,13 @@ app.get('/api/blogs/random', optionalLogin, async (req, res) => {
 
 // Auth routes (register / login)
 app.use('/api', require('./auth'));
+
+/* ================= DEMO MODE ================= */
+
+// Tells the website whether to show the demo notice and logins.
+app.get('/api/demo', (req, res) => {
+  res.json(demoMode ? { demo: true, logins: demoLogins } : { demo: false });
+});
 
 /* ================= HEALTH CHECK ================= */
 
@@ -622,12 +630,27 @@ const errorHandler = require("./middleware/errorhandler");
 if (website.isBuilt) app.use(website.websitePages);
 app.use(errorHandler);
 
-async function start() {
-  if (!process.env.MONGODB_URI) {
+let connecting;
+
+// Connects once. On Vercel this runs for every request, so it must be quick when already connected.
+async function connectDatabase() {
+  if (!process.env.MONGODB_URI && (!demoMode || process.env.VERCEL)) {
     throw new Error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
   }
-  await mongoose.connect(process.env.MONGODB_URI);
-  console.log('✅ Connected to MongoDB');
+  connecting ??= (demoMode ? connectDemo() : mongoose.connect(process.env.MONGODB_URI)).catch(err => {
+    connecting = undefined; // try again next time
+    throw err;
+  });
+  await connecting;
+  if (demoMode) await keepDemoFresh();
+}
+
+async function start() {
+  await connectDatabase();
+  if (demoMode) {
+    setInterval(() => keepDemoFresh().catch(err => console.error('Demo reset failed:', err.message)), 60 * 60 * 1000).unref();
+  }
+  console.log(`✅ Connected to MongoDB${demoMode ? ' (demo mode)' : ''}`);
   app.listen(PORT, () => {
     console.log(`✅ Server running on http://localhost:${PORT}`);
     console.log(`📊 Analytics & Like features ready!`);
@@ -642,4 +665,5 @@ if (require.main === module) {
   });
 }
 
+app.connectDatabase = connectDatabase; // used by api/index.js on Vercel
 module.exports = app;
