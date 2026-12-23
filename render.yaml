@@ -1,0 +1,23 @@
+# Render Blueprint: one free web service that runs the backend and the website together.
+# See "Put it online" in README.md.
+services:
+  - type: web
+    name: lumina-blog-cms
+    runtime: node
+    plan: free
+    region: singapore # closest to India
+    buildCommand: >-
+      npm ci --include=dev --prefix blog-cms/blog-cms/blog-cms &&
+      npm run build --prefix blog-cms/blog-cms/blog-cms &&
+      npm ci --omit=dev --prefix blog-cms-backend/blog-cms-backend/blog-cms-backend
+    startCommand: node blog-cms-backend/blog-cms-backend/blog-cms-backend/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI # Render asks for this once: your MongoDB Atlas address
+        sync: false

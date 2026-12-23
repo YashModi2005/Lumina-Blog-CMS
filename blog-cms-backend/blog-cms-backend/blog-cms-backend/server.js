@@ -1,22 +1,37 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 require('dotenv').config();
 const mongoose = require('mongoose');
 
 const { optionalLogin, requireLogin, requireAdmin } = require('./rolegaurd');
 const { sendError, numericId } = require('./middleware/errors');
+const { writeLimit } = require('./middleware/limits');
+const website = require('./website');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 /* ================= MIDDLEWARE ================= */
 
+// Security headers. Blog covers may come from any https address.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      'img-src': ["'self'", 'https:', 'data:'],
+      'upgrade-insecure-requests': null // keeps http://localhost working
+    }
+  }
+}));
+
+// Other websites may not call this server. The development website runs on port 4200.
 app.use(cors({
-  origin: '*', // Allow all origins for dev
+  origin: (process.env.CORS_ORIGIN || 'http://localhost:4200').split(',').map(o => o.trim()),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
+if (website.isBuilt) app.use(website.websiteFiles());
 app.param('id', numericId);
 app.param('blogId', numericId);
 
@@ -38,6 +53,16 @@ const STATUSES = ['published', 'pending', 'draft', 'rejected'];
 // Published blogs are public. Anything else is only for its author and admins.
 function canSee(req, blog) {
   return blog.status === 'published' || req.role === 'admin' || (!!req.email && blog.authorEmail === req.email);
+}
+
+// Email addresses are private: visitors only get their own (and admins get all).
+// Likes keep their number, and the website can still see if you liked a post.
+function hideEmails(req, blog) {
+  const data = blog.toObject();
+  if (req.role === 'admin') return data;
+  data.likes = (data.likes || []).map(email => (email === req.email ? email : 'someone'));
+  if (data.authorEmail !== req.email) delete data.authorEmail;
+  return data;
 }
 
 // Global helper to find a blog in ANY collection
@@ -69,14 +94,14 @@ app.get('/api/blogs/author/:email', requireLogin, async (req, res) => {
       allAuthorBlogs = allAuthorBlogs.concat(blogs);
     }
 
-    res.json(allAuthorBlogs);
+    res.json(allAuthorBlogs.map(blog => hideEmails(req, blog)));
   } catch (err) {
     sendError(res, err);
   }
 });
 
 /* ================= RANDOM BLOG ================= */
-app.get('/api/blogs/random', async (req, res) => {
+app.get('/api/blogs/random', optionalLogin, async (req, res) => {
   try {
     const count = await PublishedBlog.countDocuments();
     if (count === 0) {
@@ -85,7 +110,7 @@ app.get('/api/blogs/random', async (req, res) => {
     const randomIndex = Math.floor(Math.random() * count);
     const randomBlogs = await PublishedBlog.find().skip(randomIndex).limit(1);
     const randomBlog = randomBlogs[0];
-    res.json(randomBlog);
+    res.json(hideEmails(req, randomBlog));
   } catch (err) {
     sendError(res, err);
   }
@@ -93,6 +118,18 @@ app.get('/api/blogs/random', async (req, res) => {
 
 // Auth routes (register / login)
 app.use('/api', require('./auth'));
+
+/* ================= HEALTH CHECK ================= */
+
+// For the hosting service: 200 when the app and the database work.
+app.get('/healthz', async (req, res) => {
+  try {
+    await mongoose.connection.db.admin().ping();
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'database unavailable' });
+  }
+});
 
 /* ================= ROOT ================= */
 
@@ -195,7 +232,8 @@ async function listBlogs(req, res, query) {
     if (!isPublic && req.role !== 'admin') {
       query = { ...query, authorEmail: req.email };
     }
-    res.json(await getFilteredBlogs(query));
+    const result = await getFilteredBlogs(query);
+    res.json({ ...result, data: result.data.map(blog => hideEmails(req, blog)) });
   } catch (err) {
     sendError(res, err);
   }
@@ -249,14 +287,14 @@ app.get('/blogs/:id', optionalLogin, async (req, res) => {
       return res.status(404).json({ message: 'Blog not found' });
     }
 
-    res.json(result.blog);
+    res.json(hideEmails(req, result.blog));
   } catch (err) {
     sendError(res, err);
   }
 });
 
 // USER / ADMIN — add blog
-app.post('/blogs', requireLogin, async (req, res) => {
+app.post('/blogs', writeLimit, requireLogin, async (req, res) => {
   try {
     if (!req.body?.title) {
       return res.status(400).json({ message: 'Title is required' });
@@ -341,12 +379,12 @@ app.put('/blogs/:id', requireLogin, async (req, res) => {
       const movedBlog = new (getModel(targetStatus))({ ...blog.toObject(), ...changes, status: targetStatus });
       await movedBlog.save();
       await CurrentModel.deleteOne({ id });
-      return res.json({ message: 'Blog updated and moved successfully', blog: movedBlog });
+      return res.json({ message: 'Blog updated and moved successfully', blog: hideEmails(req, movedBlog) });
     } else {
       // Same collection, just update and save
       Object.assign(blog, changes);
       await blog.save();
-      return res.json({ message: 'Blog updated successfully', blog });
+      return res.json({ message: 'Blog updated successfully', blog: hideEmails(req, blog) });
     }
   } catch (err) {
     sendError(res, err);
@@ -408,7 +446,7 @@ app.post('/blogs/:id/like', requireLogin, async (req, res) => {
     }
 
     await blog.save();
-    res.json({ likes: blog.likes, isLiked: index === -1 });
+    res.json({ likes: hideEmails(req, blog).likes, isLiked: index === -1 });
   } catch (err) {
     sendError(res, err);
   }
@@ -425,7 +463,7 @@ app.get('/comments/:blogId', async (req, res) => {
 });
 
 // USER / ADMIN — add comment
-app.post('/comments', requireLogin, async (req, res) => {
+app.post('/comments', writeLimit, requireLogin, async (req, res) => {
   try {
     if (!req.body?.blogId || !req.body.text) {
       return res.status(400).json({ message: 'Blog ID and text required' });
@@ -581,6 +619,7 @@ app.get('/api/analytics/stats', requireAdmin, async (req, res) => {
 const errorHandler = require("./middleware/errorhandler");
 
 // routes ABOVE this
+if (website.isBuilt) app.use(website.websitePages);
 app.use(errorHandler);
 
 async function start() {

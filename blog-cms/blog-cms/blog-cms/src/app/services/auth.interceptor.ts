@@ -3,8 +3,9 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../environments/environment';
 
-const API_URL = 'http://localhost:3000/';
+const API_URL = `${environment.apiUrl}/`;
 
 // Sends the login token with every request to our own backend (and to nobody else).
 export const authInterceptor: HttpInterceptorFn = (req, next) => {

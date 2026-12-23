@@ -43,6 +43,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -88,7 +89,7 @@ export class LoginComponent {
 
   login() {
     this.http.post<{ token: string; role: string; name: string; email: string; id?: number; createdAt?: string }>(
-      'http://localhost:3000/api/login',
+      `${environment.apiUrl}/api/login`,
       {
         email: this.email,
         password: this.password
@@ -113,8 +114,8 @@ export class LoginComponent {
           this.router.navigate(['/blogs']);
         }
       },
-      error: () => {
-        alert('Invalid credentials');
+      error: (err) => {
+        alert(err.error?.message || 'Could not reach the server. Please try again.');
       }
     });
   }

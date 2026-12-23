@@ -4,6 +4,7 @@ const router = express.Router();
 const User = require('./models/User');
 const { createToken, requireLogin, requireAdmin } = require('./rolegaurd');
 const { sendError, numericId } = require('./middleware/errors');
+const { loginLimit, registerLimit } = require('./middleware/limits');
 
 router.param('id', numericId);
 
@@ -41,7 +42,7 @@ router.get('/users/:id', requireLogin, async (req, res) => {
 });
 
 /* ===== REGISTER ===== */
-router.post('/register', validateRegister, async (req, res) => {
+router.post('/register', registerLimit, validateRegister, async (req, res) => {
   try {
     const { name, email, password } = req.body;
     
@@ -69,7 +70,7 @@ router.post('/register', validateRegister, async (req, res) => {
 });
 
 /* ===== LOGIN ===== */
-router.post('/login', validateLogin, async (req, res) => {
+router.post('/login', loginLimit, validateLogin, async (req, res) => {
   try {
     const { email, password } = req.body;
     const user = await User.findOne({ email }).select('+password');

@@ -131,7 +131,7 @@ test('approve, like, comment, edit, reject and delete', async () => {
   // The author edits a live post: it goes back to review, and likes cannot be faked.
   await call('PUT', url, { token: asha.token, body: { title: 'Better title', likes: ['x', 'y'], author: 'Boss', status: 'published' } });
   const edited = (await call('GET', url, { token: asha.token })).body;
-  assert.deepEqual([edited.title, edited.author, edited.status, edited.likes], ['Better title', 'Asha', 'pending', ['ravi@example.com']]);
+  assert.deepEqual([edited.title, edited.author, edited.status, edited.likes], ['Better title', 'Asha', 'pending', ['someone']]);
 
   await call('PUT', url, { token: admin.token, body: { status: 'rejected', adminComment: 'Too short' } });
   assert.equal((await call('GET', url, { token: asha.token })).body.adminComment, 'Too short');
@@ -161,4 +161,45 @@ test('admin pages work with a real admin login', async () => {
   for (const path of ['/api/analytics/stats', '/api/admin/blogs/pending', '/api/admin/blogs/published', '/api/admin/blogs/drafts']) {
     assert.equal((await call('GET', path, { token: admin.token })).status, 200, path);
   }
+});
+
+test('visitors never see email addresses', async () => {
+  const { body: blog } = await write(asha, { title: 'Private emails' });
+  await call('PUT', `/blogs/${blog.id}`, { token: admin.token, body: { status: 'published' } });
+  await call('POST', `/blogs/${blog.id}/like`, { token: ravi.token });
+  const liked = await call('POST', `/blogs/${blog.id}/like`, { token: asha.token });
+  assert.deepEqual(liked.body.likes, ['someone', 'asha@example.com']);
+
+  for (const path of ['/blogs?limit=100', `/blogs/${blog.id}`, '/api/blogs/random', '/status=published', `/comments/${blog.id}`]) {
+    const { status, body } = await call('GET', path);
+    assert.equal(status, 200, path);
+    assert.ok(!JSON.stringify(body).includes('@'), path);
+  }
+  // The author still sees their own address, and the number of likes stays correct.
+  const own = (await call('GET', `/blogs/${blog.id}`, { token: asha.token })).body;
+  assert.deepEqual([own.authorEmail, own.likes.length], ['asha@example.com', 2]);
+});
+
+test('health check, security headers and allowed websites', async () => {
+  const res = await fetch(`${base}/healthz`, { headers: { Origin: 'https://evil.example' } });
+  assert.deepEqual([res.status, await res.json()], [200, { status: 'ok' }]);
+  assert.match(res.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.equal(res.headers.get('x-powered-by'), null);
+  assert.notEqual(res.headers.get('access-control-allow-origin'), 'https://evil.example');
+});
+
+test('very long comments are refused', async () => {
+  const { body } = await call('GET', '/blogs');
+  const long = await call('POST', '/comments', { token: ravi.token, body: { blogId: body.data[0].id, text: 'x'.repeat(2001) } });
+  assert.equal(long.status, 400);
+});
+
+// Keep this one last: afterwards this test run can no longer log in.
+test('password guessing is stopped', async () => {
+  let last;
+  for (let i = 0; i < 21; i++) {
+    last = await call('POST', '/api/login', { headers: { 'X-Forwarded-For': `9.9.9.${i}`, 'CF-Connecting-IP': `8.8.8.${i}` }, body: { email: 'boss@example.com', password: `guess${i}` } });
+  }
+  assert.equal(last.status, 429);
+  assert.match(last.body.message, /Too many/);
 });

@@ -69,6 +69,7 @@ Go to http://localhost:4200 and log in with a demo account from the table above.
 | `MONGODB_URI` | Yes | Database address. The example value works with a local MongoDB. |
 | `JWT_SECRET` | Recommended | Signs the logins. Without it, everyone must log in again after each server restart. `.env.example` shows how to make one. |
 | `PORT` | No | Backend port. The website expects `3000`. |
+| `CORS_ORIGIN` | No | Other websites that may call the backend. Default: `http://localhost:4200`. |
 
 ---
 
@@ -93,6 +94,27 @@ These use simple word and length rules in the browser. They do not call an AI mo
 - **Summary:** shows the first three longer sentences of a post.
 - **Tone and reading level:** counts positive and negative words, and the number of words.
 - **Safety score:** helps the admin review pending posts, using length, warning words and very long words.
+
+---
+
+## 🌍 Put it online (free)
+
+One [Render](https://render.com) service runs the backend and the website together, with a [MongoDB Atlas](https://www.mongodb.com/atlas) database. The settings are already in [`render.yaml`](render.yaml).
+
+1. **Atlas:** create a free cluster and a database user. Under **Network Access**, allow `0.0.0.0/0` (Render's free plan has no fixed address, so use a long random database password).
+2. **Atlas:** copy the connection address (**Connect → Drivers**), put in the password, and add the database name `lumina` before the `?`:
+   `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/lumina?retryWrites=true&w=majority`
+3. **Render:** choose **New → Blueprint**, pick this repository and paste that address as `MONGODB_URI`. `JWT_SECRET` is created for you.
+4. **Create your admin** from your own computer, in the backend folder (Windows Command Prompt):
+   ```bat
+   set "MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/lumina?retryWrites=true&w=majority"
+   node create-admin.js you@example.com "a-long-password" "Your Name"
+   ```
+
+Good to know:
+- The free Render plan sleeps when nobody visits for 15 minutes. The next visit then takes about a minute.
+- The demo logins do not exist online, because their passwords are public.
+- Every push to `main` updates the live site.
 
 ---
 
@@ -139,6 +161,7 @@ Log in first, then send the token as `Authorization: Bearer <token>`.
 | `MONGODB_URI is not set` | Run `copy .env.example .env` in the backend folder. |
 | `Could not start: connect ECONNREFUSED` | MongoDB is not running. Open Windows **Services** and start **MongoDB Server**. |
 | `EADDRINUSE` (port 3000) | The backend is already running in another window. Close that one. |
+| "Too many wrong passwords" | Wait 15 minutes, or restart the backend on your own computer. |
 | Demo login says "Invalid credentials" | Run `npm run seed` again. It resets the demo passwords. |
 
 ---
